@@ -31,3 +31,12 @@ The latest documented working baseline is the latest **Villa Gemina – Project 
 The project combines Villa Gemina (premium four-day stays), Castra Gemina (independent camping), Mercatus Gemina (regional products), Pistrinum Gemina (mobile bakery), and Castrum Gemina (living history and education).
 
 This repository is public; keep private family records, credentials, individual customer data, contracts and invoices out of Git.
+
+## Build and deploy
+
+Run `npm run build` to validate the project and export the static website to
+`public/`. The output includes both pages, illustrations, shared application
+data and linked project documents. The output folder is generated, not tracked.
+
+Vercel reads `vercel.json` and publishes `public/` after a successful build.
+The project needs no external runtime dependencies or framework.
