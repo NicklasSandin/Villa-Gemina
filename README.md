@@ -26,7 +26,7 @@ Open http://localhost:4173. Deploy as a static website; see the deployment notes
 
 ## Source of truth
 
-The approved-for-discussion working baseline is the latest **Villa Gemina – Project Dossier EN-ES** (26 December 2026, rev. 3) and **Villa Gemina – Romersk gastronomi** (rev. 3). All prices, capacities, costs and financial scenarios are provisional and must be validated. The current project is distinct from earlier generic camping ideas.
+The latest documented working baseline is the latest **Villa Gemina – Project Dossier EN-ES** (26 December 2026, rev. 3) and **Villa Gemina – Romersk gastronomi** (rev. 3). All prices, capacities, costs and financial scenarios are provisional and must be validated. The current project is distinct from earlier generic camping ideas.
 
 The project combines Villa Gemina (premium four-day stays), Castra Gemina (independent camping), Mercatus Gemina (regional products), Pistrinum Gemina (mobile bakery), and Castrum Gemina (living history and education).
 
