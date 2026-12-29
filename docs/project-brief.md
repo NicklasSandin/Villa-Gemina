@@ -4,7 +4,7 @@
 
 ## Vision and identity
 
-A small-scale, family-led olive grove retreat near Priego de Córdoba and Almedinilla (Subbética Cordobesa, Andalucía). Two twin founders, Nicklas and Kay Sandin, with their families. Themes: Legio VII Gemina, Romulus and Remus and the Capitoline she-wolf; this is an interpretative Roman identity, not evidence of a legionary base on the chosen site. Ancient ingredients, regional produce, reversible canvas structures, Swedish Pamir 20 guest tents (Pamir 26 as needed), high-quality rustic hospitality, education and safe living-history programmes. Preserve productive olive trees. No fixed site, approved design, opening date, permits or agreements have been established in these materials.
+A small-scale, family-led olive grove retreat near Priego de Córdoba and Almedinilla (Subbética Cordobesa, Andalucía). Two twin founders, Nicklas and Kay Sandin, with their families. Themes: Legio VII Gemina, Romulus and Remus and the Capitoline she-wolf; this is an interpretative Roman identity, not evidence of a legionary base on the chosen site. Ancient ingredients, regional produce, reversible canvas structures, furnished guest tents, high-quality rustic hospitality, education and safe living-history programmes. Preserve productive olive trees. No fixed site, approved design, opening date, permits or agreements have been established in these materials.
 
 ## Five complementary activities
 
@@ -20,7 +20,7 @@ A small-scale, family-led olive grove retreat near Priego de Córdoba and Almedi
 
 ## Site baseline (5,000 m²)
 
-Five premium Pamir 20 tents 1,000; two proposed private family tents 650; dining, field kitchen, 10-person class 350; above-ground pool/massage 200; 14 modelled camping pitches (10 own tent + 4 rental) 1,650; Castrum 500; bakery 100; reception, shop, sanitation, circulation 550. This is an allocation, not a site plan. Earlier 20-pitch concept remains optional if a larger or suitable site allows it. Confirm legal residence separately. Existing legal building, emergency access, potable water, approved wastewater, power, connectivity, drainage, shade, tree spacing, fire safety and parking are important.
+Five premium tents 1,000; two proposed private family tents 650; dining, field kitchen, 10-person class 350; above-ground pool/massage 200; 14 modelled camping pitches (10 own tent + 4 rental) 1,650; Castrum 500; bakery 100; reception, shop, sanitation, circulation 550. This is an allocation, not a site plan. Earlier 20-pitch concept remains optional if a larger or suitable site allows it. Confirm legal residence separately. Existing legal building, emergency access, potable water, approved wastewater, power, connectivity, drainage, shade, tree spacing, fire safety and parking are important.
 
 No claim that Camino Mozárabe passes through Priego/Almedinilla; market walking/cycling routes only after site-specific verification. Motorcycle tourists, pilgrims, cyclists and rural heritage visitors are important segments.
 

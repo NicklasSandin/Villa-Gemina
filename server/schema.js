@@ -1,0 +1,61 @@
+// Additive and idempotent schema; automatically installed once in the configured database.
+export const schema = [
+`CREATE TABLE IF NOT EXISTS vg_resources (
+ id text PRIMARY KEY, name text NOT NULL, capacity integer NOT NULL CHECK(capacity BETWEEN 0 AND 10000)
+)`,
+`CREATE TABLE IF NOT EXISTS vg_services (
+ id text PRIMARY KEY, name_en text NOT NULL, name_es text NOT NULL, name_sv text NOT NULL,
+ price_cents integer NOT NULL CHECK(price_cents >= 0), unit text NOT NULL CHECK(unit IN ('package','night','person','family')),
+ resource text NOT NULL REFERENCES vg_resources(id), max_guests integer NOT NULL CHECK(max_guests > 0),
+ nights integer NOT NULL CHECK(nights >= 0), active boolean NOT NULL DEFAULT true
+)`,
+`CREATE TABLE IF NOT EXISTS vg_customers (
+ id uuid PRIMARY KEY, email text UNIQUE NOT NULL, name text NOT NULL, phone text NOT NULL DEFAULT '',
+ notes text NOT NULL DEFAULT '', language text NOT NULL DEFAULT 'en', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+)`,
+`CREATE TABLE IF NOT EXISTS vg_bookings (
+ id uuid PRIMARY KEY, request_key uuid UNIQUE NOT NULL, ref text UNIQUE NOT NULL,
+ customer_id uuid NOT NULL REFERENCES vg_customers(id), service_id text NOT NULL REFERENCES vg_services(id),
+ resource text NOT NULL REFERENCES vg_resources(id), contact_name text NOT NULL, contact_email text NOT NULL, contact_phone text NOT NULL,
+ start_date date NOT NULL, end_date date NOT NULL CHECK(end_date > start_date), guests integer NOT NULL CHECK(guests > 0),
+ units integer NOT NULL CHECK(units > 0), price_cents integer NOT NULL CHECK(price_cents >= 0),
+ total_cents integer NOT NULL CHECK(total_cents >= 0), note text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','confirmed','declined','cancelled','completed')),
+ created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+)`,
+`CREATE INDEX IF NOT EXISTS vg_booking_capacity_idx ON vg_bookings(resource, start_date, end_date, status)`,
+`CREATE TABLE IF NOT EXISTS vg_products (
+ id text PRIMARY KEY, name_en text NOT NULL, name_es text NOT NULL, name_sv text NOT NULL, category text NOT NULL,
+ price_cents integer NOT NULL CHECK(price_cents >= 0), stock integer CHECK(stock IS NULL OR stock >= 0), active boolean NOT NULL DEFAULT true,
+ updated_at timestamptz NOT NULL DEFAULT now()
+)`,
+`CREATE TABLE IF NOT EXISTS vg_orders (
+ id uuid PRIMARY KEY, request_key uuid UNIQUE NOT NULL, ref text UNIQUE NOT NULL, customer_id uuid NOT NULL REFERENCES vg_customers(id),
+ contact_name text NOT NULL, contact_email text NOT NULL, contact_phone text NOT NULL,
+ total_cents integer NOT NULL CHECK(total_cents >= 0), pickup_date date, note text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','confirmed','declined','cancelled','fulfilled')),
+ created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+)`,
+`CREATE TABLE IF NOT EXISTS vg_order_items (
+ order_id uuid NOT NULL REFERENCES vg_orders(id), product_id text NOT NULL REFERENCES vg_products(id),
+ product_name text NOT NULL, quantity integer NOT NULL CHECK(quantity > 0), price_cents integer NOT NULL CHECK(price_cents >= 0),
+ PRIMARY KEY(order_id, product_id)
+)`,
+`CREATE TABLE IF NOT EXISTS vg_finance (
+ id uuid PRIMARY KEY, entry_date date NOT NULL, description text NOT NULL, category text NOT NULL,
+ direction text NOT NULL CHECK(direction IN ('income','expense')), kind text NOT NULL CHECK(kind IN ('planned','actual')),
+ amount_cents integer NOT NULL CHECK(amount_cents > 0), created_at timestamptz NOT NULL DEFAULT now()
+)`,
+`CREATE TABLE IF NOT EXISTS vg_sessions (
+ token_hash text PRIMARY KEY, email text NOT NULL, expires_at timestamptz NOT NULL
+)`,
+`CREATE TABLE IF NOT EXISTS vg_limits (
+ bucket text PRIMARY KEY, count integer NOT NULL, expires_at timestamptz NOT NULL
+)`,
+`CREATE TABLE IF NOT EXISTS vg_audit (
+ id uuid PRIMARY KEY, action text NOT NULL, target text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+)`,
+`CREATE TABLE IF NOT EXISTS vg_setup (
+ key text PRIMARY KEY, value text NOT NULL
+)`,
+];

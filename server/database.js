@@ -1,0 +1,35 @@
+import pg from 'pg';
+import { schema } from './schema.js';
+import { resources, services, products } from './catalog.js';
+import { HttpError } from './validation.js';
+
+let pool;
+let ready;
+export const hasDatabase=()=>Boolean(process.env.DATABASE_URL||process.env.POSTGRES_URL);
+function getPool(){
+ if(!hasDatabase())throw new HttpError(503,'Database setup is pending. No information has been saved.');
+ if(!pool)pool=new pg.Pool({connectionString:process.env.DATABASE_URL||process.env.POSTGRES_URL,max:3,connectionTimeoutMillis:8000,idleTimeoutMillis:10000,statement_timeout:12000});
+ return pool;
+}
+export async function initialize(db){
+ const client=await db.connect();
+ try{
+  await client.query('BEGIN');
+  await client.query('SELECT pg_advisory_xact_lock(78421001)');
+  for(const sql of schema)await client.query(sql);
+  const marker=await client.query("SELECT value FROM vg_setup WHERE key='catalog-v1'");
+  if(!marker.rows.length){
+   for(const row of resources)await client.query('INSERT INTO vg_resources(id,name,capacity) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING',row);
+   for(const s of services)await client.query('INSERT INTO vg_services(id,name_en,name_es,name_sv,price_cents,unit,resource,max_guests,nights) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO NOTHING',[s.id,s.name_en,s.name_es,s.name_sv,s.price_cents,s.unit,s.resource,s.max_guests,s.nights]);
+   for(const p of products)await client.query('INSERT INTO vg_products(id,name_en,name_es,name_sv,category,price_cents,stock,active) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO NOTHING',[p.id,p.name_en,p.name_es,p.name_sv,p.category,p.price_cents,p.stock,p.active]);
+   await client.query("INSERT INTO vg_setup(key,value) VALUES('catalog-v1','1') ON CONFLICT DO NOTHING");
+  }
+  await client.query('COMMIT');
+ }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
+}
+export async function database(){
+ const p=getPool();if(!ready)ready=initialize(p).catch(e=>{ready=null;throw e;});await ready;return p;
+}
+export async function transaction(db,fn){
+ const c=await db.connect();try{await c.query('BEGIN');const result=await fn(c);await c.query('COMMIT');return result;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+}

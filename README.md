@@ -1,42 +1,39 @@
 # Villa Gemina · Legio VII Gemina
 
-A family-led concept for a Roman-inspired rural hospitality and culinary retreat in the olive landscape near Priego de Córdoba and Almedinilla, Andalucía, Spain.
+Family-led Roman-inspired rural hospitality and culinary concept near Priego de Córdoba and Almedinilla, Andalucía, Spain.
 
-**Project status:** preliminary planning — no property, permits, funding, confirmed opening dates or operational bookings are represented as secured.
+**Project status:** preliminary planning — no property, permits, funding, opening date or confirmed operational availability is represented as secured. Guest requests are non-binding until manually confirmed. There are no online payments.
 
-## Project workspace
+## System
+- `index.html` — original visitor website (English, Español, Svenska).
+- `booking.html` — stay, camping and experience requests.
+- `shop.html` — regional shop and bakery order requests for collection.
+- `admin.html` — authenticated Swedish operations portal: booking capacity, CRM, orders, inventory, pricing, financial planning and audit log.
+- `api/gemina.js` — Vercel Node.js function; all customer and transactional records are stored in PostgreSQL, never in browser storage or Git.
+- `server/` — schema, seed catalogue, transactional business rules, session authentication and validation.
+- `docs/` — archival source PDFs and planning notes. They are retained in this repository, not copied to the deployed website. `project.html` now directs to administration.
+- `assets/` — concept illustrations, not photos of an existing site.
 
-- `index.html` — visitor website (English, Español, Svenska).
-- `project.html` — project dossier, planning model and partner information.
-- `docs/` — source documents, recipe book, planning notes and assumptions.
-- `assets/` — concept illustrations, not photographs of an existing property.
-- `data/` — reusable project data.
-- `scripts/` — local validation.
-
-## Run locally
-
-Node.js 20+ is recommended. No runtime framework or external dependency is needed.
-
+## Run / install
+Node.js 22 LTS on Vercel.
 ```sh
+npm ci
 npm test
 npm run dev
 ```
+Open http://localhost:4173. For actual database operations use a dedicated development PostgreSQL database and `.env.local` (never commit it).
 
-Open http://localhost:4173. Deploy as a static website; see the deployment notes in `docs/roadmap.md`.
-
-## Source of truth
-
-The latest documented working baseline is the latest **Villa Gemina – Project Dossier EN-ES** (26 December 2026, rev. 3) and **Villa Gemina – Romersk gastronomi** (rev. 3). All prices, capacities, costs and financial scenarios are provisional and must be validated. The current project is distinct from earlier generic camping ideas.
-
-The project combines Villa Gemina (premium four-day stays), Castra Gemina (independent camping), Mercatus Gemina (regional products), Pistrinum Gemina (mobile bakery), and Castrum Gemina (living history and education).
-
-This repository is public; keep private family records, credentials, individual customer data, contracts and invoices out of Git.
+## Vercel Production activation
+1. Connect a Neon PostgreSQL database to the existing `villa-gemina` Vercel project. Vercel injects `DATABASE_URL` (or `POSTGRES_URL`).
+2. In Project Settings > Environment Variables, set **Production** `ADMIN_EMAIL` and either `ADMIN_PASSWORD` (at least 16 characters, sensitive) or `ADMIN_PASSWORD_HASH`. To use a scrypt hash instead, execute `node scripts/hash-password.mjs` locally and save its output as a sensitive variable; remove `ADMIN_PASSWORD` if using the hash.
+3. Optional/recommended: set a separate random `APP_SECRET` of 32+ characters for rate-limit hashing.
+4. Deploy/redeploy after changing variables. No defaults or passwords are committed.
+5. Visit `/api/gemina?action=health`: the expected JSON is `{"ready":true,"adminConfigured":true}`. The schema and seed data are initialized automatically on the first successful database request.
+6. Visit `/admin.html` and sign in. Check the capacity, catalogue prices and stock; all are provisional until verified. Pending requests can be accepted only when capacity or stock is available. Stock starts unset and must be inventoried before order confirmation.
+7. Before accepting real customers, review the concept, opening and permissions, product/pricing information, applicable privacy/retention notice and data handling, and verify the live environment. Enable backups in Neon; use a separate database for Preview deployments. No email notification, card payment, fiscal invoice or automated formal accounting is implemented.
 
 ## Build and deploy
+`npm run build` runs static and real PostgreSQL-compatible PGlite integration tests, then exports the public frontend to `public/`. Vercel also builds the standalone `api/gemina.js` function. GitHub main is connected to Vercel. Runtime credentials belong only in Vercel secure environment settings. Actual financial and customer records must never be published or committed. Admin sessions expire after eight hours; a single configured admin is supported.
 
-Run `npm run build` to validate the project and export the static website to
-`public/`. The output includes both pages, illustrations, shared application
-data and linked project documents. The output folder is generated, not tracked.
-
-Vercel reads `vercel.json` and publishes `public/` after a successful build.
-The project needs no external runtime dependencies or framework.
+## Source of truth
+The working baseline is the **Villa Gemina – Project Dossier EN-ES** (26 December 2026, rev. 3) and **Villa Gemina – Romersk gastronomi** (rev. 3). All prices, capacities and financial scenarios are preliminary. The public website and current app use generic tents; original source PDFs retain historical wording. The financial ledger separates planning from actual income/expense; booking/order values are not treated as revenue received.

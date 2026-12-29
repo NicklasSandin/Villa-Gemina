@@ -1,0 +1,54 @@
+import {database,hasDatabase} from '../server/database.js';
+import {services,products} from '../server/catalog.js';
+import {HttpError} from '../server/validation.js';
+import {getConfig,assertOrigin,rateLimit,login,session,logout} from '../server/auth.js';
+import * as store from '../server/store.js';
+
+const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
+async function body(req){
+ if(!(req.headers.get('content-type')||'').includes('application/json'))throw new HttpError(415,'Use application/json.');
+ if(Number(req.headers.get('content-length')||0)>20000)throw new HttpError(413,'Request is too large.');
+ const raw=await req.text();if(raw.length>20000)throw new HttpError(413,'Request is too large.');
+ try{const v=JSON.parse(raw);if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid');return v;}catch{throw new HttpError(400,'Invalid request body.');}
+}
+const mutations={
+ 'booking-status':store.setBookingStatus,'order-status':store.setOrderStatus,'customer-save':store.saveCustomer,
+ 'product-save':store.saveProduct,'service-save':store.saveService,'capacity-save':store.saveCapacity,
+ 'finance-add':store.addFinance,'finance-delete':store.deleteFinance
+};
+export function makeHandler({getDb=database,configured=hasDatabase,env=process.env}={}){
+ return async function handle(req){
+  try{
+   const action=new URL(req.url).searchParams.get('action')||'health';const method=req.method.toUpperCase();const cfg=getConfig(env);
+   if(method==='GET'&&action==='health'){
+    if(!configured())return json({ready:false,adminConfigured:cfg.configured});
+    await getDb();return json({ready:true,adminConfigured:cfg.configured});
+   }
+   if(method==='GET'&&action==='catalog'){
+    if(!configured())return json({ready:false,services:services.map(({resource,...s})=>s),products});
+    const db=await getDb();return json({ready:cfg.configured,...await store.getCatalog(db)});
+   }
+   if(!['POST','GET'].includes(method))throw new HttpError(405,'Method not allowed.');
+   if(method==='POST')assertOrigin(req);
+   // Never fall back to local storage, fake save, or a default admin password.
+   if(!configured())throw new HttpError(503,'Database setup is pending. No information has been saved.');
+   const db=await getDb();
+   if(['booking','order'].includes(action)&&!cfg.configured)throw new HttpError(503,'Booking and order requests are not yet open. No information has been saved.');
+   if(method==='POST'&&action==='booking'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);return json(await store.createBooking(db,data),201);}
+   if(method==='POST'&&action==='order'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);return json(await store.createOrder(db,data),201);}
+   if(method==='POST'&&action==='login'){const result=await login(db,req,cfg,await body(req));return json({ok:true,email:result.email},200,{'Set-Cookie':result.cookie});}
+   if(method==='POST'&&action==='logout')return json({ok:true},200,{'Set-Cookie':await logout(db,req)});
+   const current=await session(db,req,cfg);
+   if(method==='GET'&&action==='session')return json({email:current.email});
+   if(method==='GET'&&action==='admin')return json(await store.adminData(db));
+   if(method==='POST'&&Object.hasOwn(mutations,action))return json(await mutations[action](db,await body(req)));
+   throw new HttpError(404,'Unknown action.');
+  }catch(e){
+   if(e instanceof HttpError)return json({error:e.message},e.status);
+   // No request bodies, customer records, database URL or secrets in logs or responses.
+   console.error('Villa Gemina request failed',e?.code||e?.name||'unknown');
+   return json({error:'The service is temporarily unavailable. Please try again.'},503);
+  }
+ };
+}
+export default {fetch:makeHandler()};
