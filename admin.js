@@ -1,4 +1,4 @@
-import {calculatePurchase} from './data/pricing.js';
+import {calculatePurchase,floor35} from './data/pricing.js';
 import {retailById} from './data/retail.js';
 import {destinationNames} from './data/destinations.js';
 const $=id=>document.getElementById(id);
@@ -96,26 +96,32 @@ function renderPurchasing(root){
  box.append(note('Offentliga priser kontrollerade '+checked+'. De gäller angiven förpackning och kan avse andra varianter. De används aldrig som avtalade inköpspriser.'),
  note('Uppskattat = offentligt jämförelsepris eller receptkalkyl, utan antagen återförsäljarrabatt. Belopp i euro. Om moms saknas i källan antar vi normalt bruttopris. Kontrollera fabrikat, vikt, moms och minimiorder före köp.'),
  note('Täckningsbidrag per enhet = försäljning utan moms − inköp − infrakt och emballage. Marginalen räknas på nettoförsäljningen. Kundfrakt, avgifter, svinn, fasta kostnader och arbete utöver angiven receptkostnad återstår.'),
+ note('Spanska jämförelsepriser inkluderar moms och kan gälla en liknande produkt, kampanj eller omräknad vikt. Inköpstaket visar vad ni högst får betala netto för att matcha jämförelsepriset med 35 % marginal. Kontrollera leverans, förpackning och ursprung före köp.'),
  note('Planering med spansk moms 4, 10 eller 21 %. Anpassa till varan och leveranslandet. Infrakt och emballage börjar på 0,40 €, kylt 0,80 €, vin 1,25 € och presentlådor 1,50 €. Redigera för att ersätta schabloner. Sparade inköpspriser har företräde.'));
  const target=el('input');target.type='number';target.min=0;target.max=100;target.step=1;target.value=35;
  const control=el('label','Kalkylmål i % (simulering) ');control.append(target);
  const phase=el('select');phase.setAttribute('aria-label','Inköpsstatus');
- for(const [k,v] of [['','Alla statusar'],...Object.entries(stages),['estimate','Uppskattat inköp'],['low','Under marginalmål'],['loss','Negativ marginal']])phase.add(new Option(v,k));
+ for(const [k,v] of [['','Alla statusar'],...Object.entries(stages),['estimate','Uppskattat inköp'],['alternative','Billigare inköpsalternativ'],['market','Över jämförelsepriset'],['low','Under marginalmål'],['loss','Negativ marginal']])phase.add(new Option(v,k));
  let visible=[];
  const bar=toolbar(box,'search',q=>{
   visible=all.filter(({p,r,s,lead,margin,estimated,profit})=>{
    const mode=phase.value;
-   const ok=!mode||mode===r.stage||(mode==='estimate'&&estimated)||(mode==='loss'&&profit<0)||(mode==='low'&&margin!=null&&margin<Number(target.value));
+   const ok=(mode==='alternative'&&lead.estimate?.alternative)||(mode==='market'&&p.price_cents>lead.estimate?.market)||!mode||mode===r.stage||(mode==='estimate'&&estimated)||(mode==='loss'&&profit<0)||(mode==='low'&&margin!=null&&margin<Number(target.value));
    return ok&&[p,r,s,lead.reference,lead.estimate].some(x=>x&&match(x,q));
   });
-  return table(['Produkt','Inköp exkl. moms','Försäljning','Bidrag / marginal','Maxinköp vid mål','Offert','Leverantör / kontakt','Kalkylunderlag'],visible.map(({p,r,s,lead,net,profit,margin,cost,vat,estimated})=>{
+  return table(['Produkt','Inköp exkl. moms','Försäljning','Bidrag / marginal','Maxinköp vid mål','Prisjämförelse','Offert','Leverantör / kontakt','Kalkylunderlag'],visible.map(({p,r,s,lead,net,profit,margin,cost,vat,estimated})=>{
    const vendor=multiline(r.supplier||'Ej vald',r.contact);
    if(s){
     vendor.append(externalLink(s.url,'Källa · '+s.name+' · '+s.town));
     if(r.supplier===s.name)vendor.append(button('Offerttext på spanska',()=>requestPrices(s,all.filter(x=>x.s===s&&x.r.supplier===s.name&&x.p.active&&x.r.stage!=='agreed'||x.p.id===p.id))));
    }
    const ref=lead.reference,e=lead.estimate,benchmark=multiline('Uppskattning '+(e?euro(e.cents):'saknas'),e?.basis);
-   if(e)benchmark.append(externalLink(e.url,'Kalkylkälla'));
+   if(e)benchmark.append(externalLink(e.url,e.alternative?'Billigare alternativ · kontrollera pris':'Kalkylkälla'));
+   const market=el('div');
+   if(e?.market&&vat!=null){
+    const cap=Math.floor(e.market*6500/(10000+Math.round(vat*100)))-r.extra_cents;
+    market.append(multiline(euro(e.market),e.marketLabel,((p.price_cents/e.market-1)*100).toFixed(1)+' % mot jämförelsen',cap<0?'Täcker inte omkostnaden':'Inköpstak 35 % '+euro(cap)),externalLink(e.marketUrl||e.url,'Jämför pris'));
+   }else market.append(el('span','Saknas'));
    if(ref&&ref.url!==e?.url)benchmark.append(multiline(euro(ref.cents),ref.label));
    if(ref&&ref.url!==e?.url)benchmark.append(externalLink(ref.url,'Priskälla'));
    const quote=multiline(stages[r.stage],r.updated_at?date(r.updated_at):'',r.notes);
@@ -125,13 +131,13 @@ function renderPurchasing(root){
    if(profit<0)contribution.className='loss';
    return [multiline(p.name_sv,p.id,lead.note),
     multiline(cost==null?'—':euro(cost),estimated?'Uppskattat':stages[r.stage],'+ '+euro(r.extra_cents)+' infrakt m.m.'+(saved.has(p.id)?'':' (schablon)')),
-    multiline(euro(p.price_cents),net==null?'Moms saknas':euro(net)+' netto',vat==null?'':vat+' % moms'+(r.vat_bp==null?' (antagen)':'')),
-    contribution,max==null?'—':euro(max),quote,vendor,benchmark];
+    multiline(euro(p.price_cents),cost!=null&&vat!=null?'Lägst 35 % · '+euro(floor35(cost,r.extra_cents,Math.round(vat*100))):'',net==null?'Moms saknas':euro(net)+' netto',vat==null?'':vat+' % moms'+(r.vat_bp==null?' (antagen)':'')),
+    contribution,max==null?'—':euro(max),market,quote,vendor,benchmark];
   }));
  });
  const search=bar.querySelector('input');search.placeholder='Sök vara, leverantör, ort eller vin';
  phase.onchange=target.oninput=()=>search.oninput();
- bar.append(phase,control,button('Exportera urval',()=>csv('villa-gemina-inkop',['Produkt','Leverantör','Kontakt','Status','Pris EUR','Moms %','Momskälla','Prisgrund','Nettoinköp EUR','Infrakt och emballage EUR','Bidrag EUR','Marginal %','Källa','Jämförelse EUR','Förpackning','Priskälla','Kalkyl EUR','Kalkylgrund','Kalkylkälla','Anteckning'],visible.map(({p,r,s,profit,margin,lead,cost,estimated,vat})=>[p.name_sv,r.supplier,r.contact,stages[r.stage],p.price_cents/100,vat,r.vat_bp==null?'Antagen':'Angiven',estimated?'Uppskattat':stages[r.stage],cost==null?'':cost/100,r.extra_cents/100,profit==null?'':(profit/100).toFixed(2),margin==null?'':margin.toFixed(2),s?.url,lead.reference?lead.reference.cents/100:'',lead.reference?.label,lead.reference?.url,lead.estimate?lead.estimate.cents/100:'',lead.estimate?.basis,lead.estimate?.url,r.notes]))));
+ bar.append(phase,control,button('Exportera urval',()=>csv('villa-gemina-inkop',['Produkt','Leverantör','Kontakt','Status','Pris EUR','Moms %','Momskälla','Prisgrund','Nettoinköp EUR','Infrakt och emballage EUR','Bidrag EUR','Marginal %','Källa','Jämförelse EUR','Förpackning','Priskälla','Kalkyl EUR','Kalkylgrund','Kalkylkälla','Marknadspris EUR','Jämförelsevara','Marknadskälla','Minimipris 35 % EUR','Anteckning'],visible.map(({p,r,s,profit,margin,lead,cost,estimated,vat})=>[p.name_sv,r.supplier,r.contact,stages[r.stage],p.price_cents/100,vat,r.vat_bp==null?'Antagen':'Angiven',estimated?'Uppskattat':stages[r.stage],cost==null?'':cost/100,r.extra_cents/100,profit==null?'':(profit/100).toFixed(2),margin==null?'':margin.toFixed(2),s?.url,lead.reference?lead.reference.cents/100:'',lead.reference?.label,lead.reference?.url,lead.estimate?lead.estimate.cents/100:'',lead.estimate?.basis,lead.estimate?.url,lead.estimate?.market?lead.estimate.market/100:'',lead.estimate?.marketLabel,lead.estimate?.market?(lead.estimate.marketUrl||lead.estimate.url):'',cost!=null&&vat!=null?floor35(cost,r.extra_cents,Math.round(vat*100))/100:'',r.notes]))));
 }
 
 function requestPrices(s,rows){

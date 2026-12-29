@@ -1,3 +1,4 @@
+import {reprice} from './reprice.js';
 import pg from 'pg';
 import { schema } from './schema.js';
 import { resources, services, products, publicServices } from './catalog.js';
@@ -49,6 +50,7 @@ export async function initialize(db){
     AS x(id text,name_en text,name_es text,name_sv text,category text,price_cents int,active boolean) ON CONFLICT(id) DO NOTHING`,[JSON.stringify(products)]);
    await client.query("INSERT INTO vg_setup(key,value) VALUES('eu-shop-v6','1')");
   }
+  await reprice(client);
   await client.query('COMMIT');
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }

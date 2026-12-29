@@ -1,4 +1,5 @@
-import {calculatePurchase} from '../data/pricing.js';
+import {retailById} from '../data/retail.js';
+import {calculatePurchase,floor35} from '../data/pricing.js';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {randomUUID} from 'node:crypto';
@@ -37,7 +38,11 @@ for(const p of catalogue.products){
  assert.equal(p.cost_cents,undefined);
  assert.equal(p.estimate,undefined);
  const e=lead.estimate;assert.ok(Number.isInteger(e.cents)&&e.cents>0&&e.basis&&e.url.startsWith("https://"),p.id);
- const calc=calculatePurchase(p,{extra_cents:e.extra},e);assert.ok(calc.estimated&&Number.isFinite(calc.margin));
+ const calc=calculatePurchase(p,{extra_cents:e.extra},e);assert.ok(calc.estimated&&calc.margin>=35,p.id);
+ assert.ok(e.market>0&&(e.marketUrl||e.url).startsWith("https://"),p.id);
+ assert.equal(p.price_cents,retailById[p.id].price_cents,p.id);
+ const minimum=floor35(e.cents,e.extra,e.vat*100);
+ assert.ok((minimum-1)*65<(e.cents+e.extra)*(100+e.vat)&&minimum<=p.price_cents,p.id);
 }
 assert.ok(!catalogue.sourcing);
 const quote={id:'oil',supplier:'Test supplier',contact:'test@example.invalid',cost_cents:450,extra_cents:50,vat_bp:1000,stage:'quoted',notes:'test'};
@@ -64,7 +69,7 @@ await call('booking-status',{id:first.id,status:'cancelled'});await call('bookin
 await call('booking-status',{id:second.id,status:'pending'},409);
 assert.equal(capacityAvailable([{start_date:from,end_date:addDays(from,3),units:8}],addDays(from,3),addDays(from,4),8,10),true);
 const orderPayload={...contact,request_key:randomUUID(),items:[{product_id:'oil',quantity:2}]};
-const order=await call('order',orderPayload,201);assert.equal(order.total_cents,3000);assert.equal((await call('order',orderPayload,201)).ref,order.ref);
+const order=await call('order',orderPayload,201);assert.equal(order.total_cents,1790);assert.equal((await call('order',orderPayload,201)).ref,order.ref);
 info=await call('admin');const o=info.orders[0];assert.equal(info.orders.length,1);assert.equal(o.items[0].quantity,2);assert.equal(info.customers.length,1);
 await call('order-status',{id:o.id,status:'confirmed'},409);
 const product=info.products.find(p=>p.id==='oil');await call('product-save',{...product,stock:3});
@@ -111,7 +116,7 @@ assert.equal(c2.products.length,94);assert.ok(c2.products.some(p=>p.id==='carava
 assert.ok(catalogue.products.some(p=>p.id==='priego-turrolate'));assert.ok(catalogue.products.some(p=>p.id==='caravaca-rice'));
 const newSku={...contact,request_key:randomUUID(),destination:'caravaca',items:[{product_id:'caravaca-rice',quantity:2}]};
 await call('order',{...newSku,destination:'priego'},400,{ip:'retail-new'});
-const localOrder=await call('order',newSku,201,{ip:'retail-new'});assert.equal(localOrder.total_cents,1300);
+const localOrder=await call('order',newSku,201,{ip:'retail-new'});assert.equal(localOrder.total_cents,1090);
 const adminLocal=await call('admin');const rice=adminLocal.products.find(p=>p.id==='caravaca-rice');assert.equal(rice.stock_caravaca,null);
 const orderLocal=adminLocal.orders.find(o=>o.ref===localOrder.ref);
 await call('order-status',{id:orderLocal.id,status:'confirmed'},409);await call('product-save',{...rice,stock_caravaca:4,stock:0});await call('order-status',{id:orderLocal.id,status:'confirmed'});
@@ -162,8 +167,15 @@ assert.equal((await lq("SELECT destination FROM vg_bookings WHERE id=$1",[oldBoo
 assert.equal((await lq("SELECT stock FROM vg_products WHERE id='oil'")).rows[0].stock,9);
 assert.equal((await lq("SELECT capacity FROM vg_resources WHERE id='villa'")).rows[0].capacity,7);
 assert.equal((await lq("SELECT price_cents FROM vg_services WHERE id='villa'")).rows[0].price_cents,49900);
-assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='caravaca-rice'")).rows[0].price_cents,650);
+assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='caravaca-rice'")).rows[0].price_cents,545);
 assert.equal((await lq("SELECT count(*)::int AS total FROM vg_products")).rows[0].total,94);
+assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='oil'")).rows[0].price_cents,895);
+await lq("DELETE FROM vg_setup WHERE key='margin35-v1'");
+await lq("UPDATE vg_products SET price_cents=1877 WHERE id='ham'");
+await lq("INSERT INTO vg_purchasing(product_id,supplier,contact,stage,cost_cents,extra_cents,vat_bp,notes) VALUES('oil','sample','','quoted',900,100,2100,'')");
+await initialize(ldb);
+assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='oil'")).rows[0].price_cents,1862);
+assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='ham'")).rows[0].price_cents,1877);
 await legacy.close();
 await pg.close();
 console.log('PASS: PostgreSQL schema, seed, login/logout, origin protection, request idempotency, server-side prices, availability, independent destination stock/capacity, tour quotes, retired services, CRM, finance and fail-closed configuration.');
