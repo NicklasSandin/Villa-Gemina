@@ -37,3 +37,10 @@ Open http://localhost:4173. For actual database operations use a dedicated devel
 
 ## Source of truth
 The working baseline is the **Villa Gemina – Project Dossier EN-ES** (26 December 2026, rev. 3) and **Villa Gemina – Romersk gastronomi** (rev. 3). All prices, capacities and financial scenarios are preliminary. The public website and current app use generic tents; original source PDFs retain historical wording. The financial ledger separates planning from actual income/expense; booking/order values are not treated as revenue received.
+
+## Two destination concepts (December 2026)
+- Priego de Córdoba and Almedinilla, Andalucía: Roman villa El Ruedo, Iberian Cerro de la Cruz, medieval town and olive landscapes.
+- Caravaca de la Cruz, Región de Murcia: Vera Cruz sanctuary, La Encarnación archaeology, historic town and Fuentes del Marqués.
+- Choose the location on the home page, booking form and shop. The common catalogue has independent location capacity and inventory; orders, bookings and finance records carry the destination. Existing records are assigned to Priego by a non-destructive migration. A single common CRM and admin portal cover both destinations.
+- Proposed motorcycle tours on guests' own motorcycles are available as requests for either destination. Price is agreed by admin before confirmation; road itineraries, guide availability, exact property and opening dates are not confirmed. The legionary activity area and its services have been paused, not deleted, so earlier records remain intact. Public gallery and itinerary no longer advertise it.
+- The admin shows a provisional per-site baseline excluding the paused activity income/material costs and capital item; it is not a confirmed two-site business plan. Official place information is linked on the website. Source PDFs retained in Git document the original concept.

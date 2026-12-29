@@ -1,6 +1,6 @@
 import {database,hasDatabase} from '../server/database.js';
-import {services,products} from '../server/catalog.js';
-import {HttpError} from '../server/validation.js';
+import {publicServices,products} from '../server/catalog.js';
+import {HttpError,destination} from '../server/validation.js';
 import {getConfig,assertOrigin,rateLimit,login,session,logout} from '../server/auth.js';
 import * as store from '../server/store.js';
 
@@ -12,7 +12,7 @@ async function body(req){
  try{const v=JSON.parse(raw);if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid');return v;}catch{throw new HttpError(400,'Invalid request body.');}
 }
 const mutations={
- 'booking-status':store.setBookingStatus,'order-status':store.setOrderStatus,'customer-save':store.saveCustomer,
+ 'booking-status':store.setBookingStatus,'booking-quote':store.quoteBooking,'order-status':store.setOrderStatus,'customer-save':store.saveCustomer,
  'product-save':store.saveProduct,'service-save':store.saveService,'capacity-save':store.saveCapacity,
  'finance-add':store.addFinance,'finance-delete':store.deleteFinance
 };
@@ -25,8 +25,9 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     await getDb();return json({ready:true,adminConfigured:cfg.configured});
    }
    if(method==='GET'&&action==='catalog'){
-    if(!configured())return json({ready:false,services:services.map(({resource,...s})=>s),products});
-    const db=await getDb();return json({ready:cfg.configured,...await store.getCatalog(db)});
+    const dest=destination(new URL(req.url).searchParams.get('destination'));
+    if(!configured())return json({ready:false,destination:dest,services:publicServices.map(({resource,...s})=>s),products});
+    const db=await getDb();return json({ready:cfg.configured,...await store.getCatalog(db,dest)});
    }
    if(!['POST','GET'].includes(method))throw new HttpError(405,'Method not allowed.');
    if(method==='POST')assertOrigin(req);

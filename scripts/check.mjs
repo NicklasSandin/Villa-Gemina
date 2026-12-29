@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
 import {project} from '../data/model.js';
 import {translations,itinerary,rates,gallery,quoteOptions} from '../data/content.js';
+import {destinations,destinationIds} from '../data/destinations.js';
+assert.deepEqual(destinationIds,['priego','caravaca']);
+for(const d of Object.values(destinations)){assert.ok(d.places.length>=5);assert.ok(d.rides.length>=2);for(const lang of ['en','es','sv']){assert.ok(d.description[lang]);assert.ok(d.visit[lang]);for(const r of d.rides)assert.ok(r.title[lang]&&r.desc[lang]);}}
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
 const sum=arr=>arr.reduce((a,b)=>a+b,0);
@@ -16,5 +19,5 @@ for(const [name] of gallery)assert.ok((await stat(new URL('assets/'+name+'.webp'
 for(const path of ['docs/project-dossier-en-es.pdf','docs/romersk-gastronomi.pdf'])assert.equal((await readFile(new URL(path,root))).subarray(0,4).toString(),'%PDF');
 for(const page of ['index.html','project.html','booking.html','shop.html','admin.html']){const html=await read(page);const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));for(const m of html.matchAll(/(?:href|src)="([^"]+)"/g)){const link=m[1];if(link.startsWith('#'))assert.ok(ids.has(link.slice(1)),page+': '+link);else if(!/^[a-z]+:|^\/$|^\.\/$/.test(link))await stat(new URL(link,root));}
  if(page==='index.html')for(const m of html.matchAll(/data-t="([^"]+)"/g))for(const lang of ['es','sv'])assert.ok(translations[lang][m[1]],lang+': '+m[1]);}
-assert.equal(rates.camp.length,6);assert.equal(rates.bread.length,6);assert.equal(rates.history.length,6);
+assert.equal(rates.camp.length,6);assert.equal(rates.bread.length,6);assert.equal(rates.history,undefined);assert.ok(!gallery.some(x=>x[0]==='field-camp'));
 console.log('PASS: area, capital, financial scenarios, translations, quote prices, source PDFs, images and internal links.');

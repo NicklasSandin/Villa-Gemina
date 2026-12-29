@@ -15,6 +15,7 @@ export function addDays(s,n){const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.get
 export const diffDays=(from,to)=>Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000);
 export function futureDay(value){const d=day(value);if(d<today()||d>addDays(today(),730))bad('Choose a date within the next two years.');return d;}
 export function contact(body){if(body.consent!==true)bad('Confirm that we may process your contact details for this request.');return {name:text(body.name,'Name',{min:2,max:120}),email:email(body.email),phone:text(body.phone,'Phone',{max:40}),language:['en','es','sv'].includes(body.language)?body.language:'en',note:text(body.note,'Note',{max:1000})};}
+export function destination(value,{shared=false}={}){if(value==null)return 'priego';if(value==='priego'||value==='caravaca'||(shared&&value==='shared'))return value;bad('Choose a valid destination.');}
 export const newId=()=>randomUUID();
 export function bookingQuote(service,body){
  const from=futureDay(body.start_date);const guests=integer(body.guests,'Guests',1,service.max_guests);

@@ -58,4 +58,8 @@ export const schema = [
 `CREATE TABLE IF NOT EXISTS vg_setup (
  key text PRIMARY KEY, value text NOT NULL
 )`,
+`ALTER TABLE vg_bookings ADD COLUMN IF NOT EXISTS destination text NOT NULL DEFAULT 'priego' CHECK(destination IN ('priego','caravaca'))`,
+`ALTER TABLE vg_orders ADD COLUMN IF NOT EXISTS destination text NOT NULL DEFAULT 'priego' CHECK(destination IN ('priego','caravaca'))`,
+`ALTER TABLE vg_products ADD COLUMN IF NOT EXISTS stock_caravaca integer CHECK(stock_caravaca IS NULL OR stock_caravaca >= 0)`,
+`ALTER TABLE vg_finance ADD COLUMN IF NOT EXISTS destination text NOT NULL DEFAULT 'priego' CHECK(destination IN ('priego','caravaca','shared'))`,
 ];

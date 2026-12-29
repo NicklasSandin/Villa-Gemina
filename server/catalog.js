@@ -10,13 +10,14 @@ export const services = [
   {id:'dinner',name_en:'Historical dinner',name_es:'Cena histórica',name_sv:'Historisk middag',price_cents:5500,unit:'person',resource:'dining',max_guests:10,nights:1},
   {id:'cooking',name_en:'Cooking class',name_es:'Curso de cocina',name_sv:'Matlagningskurs',price_cents:7500,unit:'person',resource:'cooking',max_guests:10,nights:1},
   {id:'bread-class',name_en:'Bread workshop',name_es:'Taller de pan',name_sv:'Brödkurs',price_cents:2500,unit:'person',resource:'bread-class',max_guests:10,nights:1},
+  {id:'motor-tour',name_en:'Motorcycle tour · own motorcycle (quote on request)',name_es:'Ruta en moto · moto propia (presupuesto a consultar)',name_sv:'MC-tur · egen motorcykel (pris på förfrågan)',price_cents:0,unit:'person',resource:'motor-tour',max_guests:6,nights:1},
   {id:'castrum-family',name_en:'Living history · family (2 adults + 2 children)',name_es:'Historia viva · familia (2 adultos + 2 niños)',name_sv:'Levande historia · familj (2 vuxna + 2 barn)',price_cents:4500,unit:'family',resource:'castrum',max_guests:4,nights:1},
   {id:'castrum-adult',name_en:'Living history · adult',name_es:'Historia viva · adulto',name_sv:'Levande historia · vuxen',price_cents:700,unit:'person',resource:'castrum',max_guests:10,nights:1},
   {id:'castrum-junior',name_en:'Junior Legionary workshop',name_es:'Taller de legionario junior',name_sv:'Juniorlegionärsworkshop',price_cents:1500,unit:'person',resource:'castrum',max_guests:10,nights:1},
 ];
 export const resources=[
   ['villa','Villa guest capacity (people)',10],['own-camp','Own-tent camping pitches',10],['rental-camp','Ready-to-use tent pitches',4],
-  ['dining','Dinner seats',10],['cooking','Cooking class seats',10],['bread-class','Bread workshop seats',10],['castrum','Living history visitors (conservative planning cap)',20],
+  ['dining','Dinner seats',10],['cooking','Cooking class seats',10],['bread-class','Bread workshop seats',10],['castrum','Archived living-history capacity',20],['motor-tour','Motorcycle tour guests (planning cap)',6],
 ];
 export const products = [
  ['oil','Extra virgin olive oil · 500 ml','Aceite de oliva virgen extra · 500 ml','Extra jungfruolivolja · 500 ml','Mercatus',1500],
@@ -32,4 +33,6 @@ export const products = [
  ['panis-artolaganus','Panis Artolaganus · olive oil bread','Panis Artolaganus · pan con aceite','Panis Artolaganus · olivoljebröd','Pistrinum',400],
 ].map(([id,name_en,name_es,name_sv,category,price_cents])=>({id,name_en,name_es,name_sv,category,price_cents,stock:null,active:true}));
 
+export const retiredService=id=>id.startsWith('castrum-');
+export const publicServices=services.filter(s=>!retiredService(s.id));
 export const financeCategories=['Lodging','Camping','Shop','Bakery','Experiences','Other income','Food & supplies','Staff','Rent','Utilities','Marketing','Insurance','Maintenance','Equipment','Permits','Other expense'];

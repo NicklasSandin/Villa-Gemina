@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {randomUUID} from 'node:crypto';
 import {initialize} from '../server/database.js';
+import {schema} from '../server/schema.js';
 import {makeHandler} from '../api/gemina.js';
 import {addDays,today,capacityAvailable} from '../server/validation.js';
 import {hashPassword,verifyPassword,getConfig} from '../server/auth.js';
@@ -15,13 +16,13 @@ const email='test@example.invalid', password='test-only-not-a-real-password-2026
 const env={ADMIN_EMAIL:email,ADMIN_PASSWORD:password,APP_SECRET:'test-only-secret-not-for-production'};
 const handler=makeHandler({getDb:async()=>db,configured:()=>true,env});
 let cookie='';
-async function call(action,body,expected=200,{origin='https://villa.test',auth=true}={}){
- const headers={};if(auth&&cookie)headers.cookie=cookie;if(body!==undefined){headers.origin=origin;headers['content-type']='application/json';}
+async function call(action,body,expected=200,{origin='https://villa.test',auth=true,ip='test-a'}={}){
+ const headers={'x-forwarded-for':ip};if(auth&&cookie)headers.cookie=cookie;if(body!==undefined){headers.origin=origin;headers['content-type']='application/json';}
  const result=await handler(new Request('https://villa.test/api/gemina?action='+action,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body)}));
  const json=await result.json();assert.equal(result.status,expected,action+': '+JSON.stringify(json));if(result.headers.has('set-cookie'))cookie=result.headers.get('set-cookie').split(';')[0];return json;
 }
 const health=await call('health');assert.equal(health.ready,true);assert.equal(health.adminConfigured,true);
-const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(catalogue.services.length,13);assert.equal(catalogue.products.length,11);assert.equal(catalogue.ready,true);
+const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(catalogue.services.length,11);assert.ok(!catalogue.services.some(s=>s.id.startsWith('castrum-')));assert.ok(catalogue.services.some(s=>s.id==='motor-tour'));assert.equal(catalogue.products.length,11);assert.equal(catalogue.ready,true);
 await call('admin',undefined,401);await call('login',{email,password:'incorrect'},401);
 await call('login',{email,password},403,{origin:'https://other.test'});
 await call('login',{email,password});assert.match(cookie,/^__Host-vg_session=/);assert.equal((await call('session')).email,email);
@@ -56,11 +57,57 @@ await call('finance-add',{entry_date:from,description:'Test budget',category:'Re
 info=await call('admin');assert.equal(info.finance[0].amount_cents,45000);assert.equal(info.customers[0].name,'Edited Test Guest');assert.equal(info.services.find(r=>r.id==='villa').price_cents,48000);
 await call('customer-save',{name:'Manual contact',email:'manual@example.invalid',language:'sv',phone:'',notes:''});assert.equal((await call('admin')).summary.customer_count,2);
 await call('finance-delete',{id:info.finance[0].id});assert.equal((await call('admin')).finance.length,0);
+
+const carCatalogue=await call('catalog&destination=caravaca');assert.equal(carCatalogue.destination,'caravaca');
+assert.equal(carCatalogue.services.length,11);
+await call('catalog&destination=unknown',undefined,400);
+const carBooking=await call('booking',{...b,destination:'caravaca',request_key:randomUUID()},201,{ip:'test-b'});
+await call('booking',{...b,destination:'caravaca'},409,{ip:'test-b'});
+await call('booking',{...b,service_id:'castrum-junior',request_key:randomUUID()},400,{ip:'test-b'});
+const tour=await call('booking',{...b,destination:'caravaca',service_id:'motor-tour',guests:2,request_key:randomUUID()},201,{ip:'test-b'});
+assert.equal(tour.total_cents,0);
+info=await call('admin');const cb=info.bookings.find(x=>x.ref===carBooking.ref),tb=info.bookings.find(x=>x.ref===tour.ref);
+assert.equal(cb.destination,'caravaca');assert.equal(cb.resource,'caravaca-villa');
+await call('booking-status',{id:cb.id,status:'confirmed'});
+await call('booking-status',{id:tb.id,status:'confirmed'},409);
+await call('booking-quote',{id:tb.id,total_cents:15000});
+await call('booking-status',{id:tb.id,status:'confirmed'});
+const oil=(await call('admin')).products.find(p=>p.id==='oil');
+await call('product-save',{...oil,stock:3,stock_caravaca:5});
+const co=await call('order',{...orderPayload,destination:'caravaca',request_key:randomUUID()},201,{ip:'test-b'});
+info=await call('admin');const corder=info.orders.find(x=>x.ref===co.ref);
+assert.equal(corder.destination,'caravaca');await call('order-status',{id:corder.id,status:'confirmed'});
+info=await call('admin');const inv=info.products.find(x=>x.id==='oil');assert.equal(inv.stock,3);assert.equal(inv.stock_caravaca,3);
+await call('order-status',{id:corder.id,status:'cancelled'});
+assert.equal((await call('catalog&destination=caravaca')).products.find(x=>x.id==='oil').stock,5);
+await call('finance-add',{destination:'caravaca',entry_date:from,description:'Caravaca budget',category:'Rent',direction:'expense',kind:'planned',amount_cents:12345});
+assert.equal((await call('admin')).finance[0].destination,'caravaca');
+await initialize(db);
+assert.equal((await call('admin')).products.find(x=>x.id==='oil').stock_caravaca,5);
+
 await call('logout',{});await call('admin',undefined,401);
 const unavailable=makeHandler({configured:()=>false,env});
 assert.equal((await unavailable(new Request('https://villa.test/api/gemina?action=booking',{method:'POST',headers:{origin:'https://villa.test','content-type':'application/json'},body:JSON.stringify(b)}))).status,503);
 const noAdmin=makeHandler({configured:()=>true,getDb:async()=>db,env:{}});
 assert.equal((await (await noAdmin(new Request('https://villa.test/api/gemina?action=catalog'))).json()).ready,false);
 assert.equal((await noAdmin(new Request('https://villa.test/api/gemina?action=booking',{method:'POST',headers:{origin:'https://villa.test','content-type':'application/json'},body:JSON.stringify(b)}))).status,503);
+// Upgrade representative existing v1 rows without resetting inventory, old reservations or customer IDs.
+const legacy=new PGlite();
+const lq=async(sql,args=[])=>{const r=await legacy.query(sql,args);return {...r,rowCount:r.affectedRows??r.rows.length};};
+const ldb={query:lq,connect:async()=>({query:lq,release(){}})};
+for(const sql of schema.slice(0,-4))await lq(sql);
+await lq("INSERT INTO vg_setup(key,value) VALUES('catalog-v1','1')");
+await lq("INSERT INTO vg_resources(id,name,capacity) VALUES('villa','Existing resource',7)");
+await lq("INSERT INTO vg_services(id,name_en,name_es,name_sv,price_cents,unit,resource,max_guests,nights) VALUES('villa','Existing villa','Villa','Villa',49900,'package','villa',10,3)");
+await lq("INSERT INTO vg_products(id,name_en,name_es,name_sv,category,price_cents,stock) VALUES('oil','Oil','Aceite','Olja','Mercatus',1500,9)");
+const oldCustomer=randomUUID(),oldBooking=randomUUID();
+await lq("INSERT INTO vg_customers(id,email,name) VALUES($1,'legacy@example.invalid','Legacy customer')",[oldCustomer]);
+await lq("INSERT INTO vg_bookings(id,request_key,ref,customer_id,service_id,resource,contact_name,contact_email,contact_phone,start_date,end_date,guests,units,price_cents,total_cents) VALUES($1,$2,'VG-B-LEGACY',$3,'villa','villa','Legacy customer','legacy@example.invalid','',$4,$5,2,2,49900,99800)",[oldBooking,randomUUID(),oldCustomer,from,addDays(from,3)]);
+await initialize(ldb);await initialize(ldb);
+assert.equal((await lq("SELECT destination FROM vg_bookings WHERE id=$1",[oldBooking])).rows[0].destination,'priego');
+assert.equal((await lq("SELECT stock FROM vg_products WHERE id='oil'")).rows[0].stock,9);
+assert.equal((await lq("SELECT capacity FROM vg_resources WHERE id='villa'")).rows[0].capacity,7);
+assert.equal((await lq("SELECT price_cents FROM vg_services WHERE id='villa'")).rows[0].price_cents,49900);
+await legacy.close();
 await pg.close();
-console.log('PASS: PostgreSQL schema, seed, login/logout, origin protection, request idempotency, server-side prices, availability, stock, CRM, finance and fail-closed configuration.');
+console.log('PASS: PostgreSQL schema, seed, login/logout, origin protection, request idempotency, server-side prices, availability, independent destination stock/capacity, tour quotes, retired services, CRM, finance and fail-closed configuration.');

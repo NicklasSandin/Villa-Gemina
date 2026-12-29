@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {transaction} from './database.js';
-import {HttpError,bad,text,integer,email,uuid,slug,day,futureDay,contact,bookingQuote,capacityAvailable,allowedTransition,newId} from './validation.js';
-import {financeCategories} from './catalog.js';
+import {HttpError,bad,text,integer,email,uuid,slug,day,futureDay,contact,bookingQuote,capacityAvailable,allowedTransition,newId,destination} from './validation.js';
+import {financeCategories,retiredService} from './catalog.js';
 import {project} from '../data/model.js';
 const one=async(c,q,args=[])=>{const {rows}=await c.query(q,args);return rows[0]||null};
 const rows=async(c,q,args=[])=> (await c.query(q,args)).rows;
@@ -14,47 +14,49 @@ async function customer(c,contact){
  return one(c,`INSERT INTO vg_customers(id,email,name,phone,language) VALUES($1,$2,$3,$4,$5)
  ON CONFLICT(email) DO UPDATE SET updated_at=now() RETURNING id`,[newId(),contact.email,contact.name,contact.phone,contact.language]);
 }
-export async function getCatalog(db){
+export async function getCatalog(db,location='priego'){
+ const dest=destination(location);const stockColumn=dest==='caravaca'?'stock_caravaca':'stock';
  return {
-  services:await rows(db,'SELECT id,name_en,name_es,name_sv,price_cents,unit,max_guests,nights FROM vg_services WHERE active=true ORDER BY id'),
-  products:await rows(db,'SELECT id,name_en,name_es,name_sv,category,price_cents,stock,active FROM vg_products WHERE active=true ORDER BY category,id')
+  destination:dest,
+  services:await rows(db,"SELECT id,name_en,name_es,name_sv,price_cents,unit,max_guests,nights FROM vg_services WHERE active=true AND id NOT LIKE 'castrum-%' ORDER BY id"),
+  products:await rows(db,`SELECT id,name_en,name_es,name_sv,category,price_cents,${stockColumn} AS stock,active FROM vg_products WHERE active=true ORDER BY category,id`)
  };
 }
 export async function createBooking(db,body){
- const person=contact(body);const key=uuid(body.request_key,'Request key');const serviceId=slug(body.service_id,'Service');
+ const person=contact(body);const key=uuid(body.request_key,'Request key');const serviceId=slug(body.service_id,'Service');const dest=destination(body.destination);if(retiredService(serviceId))bad('This experience is not available.');
  return transaction(db,async c=>{
-  const existing=await one(c,'SELECT ref,status,contact_email,total_cents FROM vg_bookings WHERE request_key=$1',[key]);
-  if(existing){if(existing.contact_email!==person.email)conflict('Request identifier already used.');return {ref:existing.ref,status:existing.status,total_cents:existing.total_cents};}
+  const existing=await one(c,'SELECT ref,status,contact_email,total_cents,destination FROM vg_bookings WHERE request_key=$1',[key]);
+  if(existing){if(existing.contact_email!==person.email||existing.destination!==dest)conflict('Request identifier already used.');return {ref:existing.ref,status:existing.status,total_cents:existing.total_cents};}
   const service=await one(c,'SELECT * FROM vg_services WHERE id=$1 AND active=true',[serviceId]);if(!service)bad('This experience is not available.');
-  const quote=bookingQuote(service,body);
+  const quote=bookingQuote(service,body);const resource=dest==='caravaca'?'caravaca-'+service.resource:service.resource;
   const customerRow=await customer(c,person);
-  const result=await one(c,`INSERT INTO vg_bookings(id,request_key,ref,customer_id,service_id,resource,contact_name,contact_email,contact_phone,start_date,end_date,guests,units,price_cents,total_cents,note)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(request_key) DO NOTHING RETURNING ref,status,total_cents`,
-    [newId(),key,ref('VG-B'),customerRow.id,service.id,service.resource,person.name,person.email,person.phone,quote.from,quote.end,quote.guests,quote.units,service.price_cents,quote.total,person.note]);
+  const result=await one(c,`INSERT INTO vg_bookings(id,request_key,ref,customer_id,service_id,resource,contact_name,contact_email,contact_phone,start_date,end_date,guests,units,price_cents,total_cents,note,destination)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT(request_key) DO NOTHING RETURNING ref,status,total_cents`,
+    [newId(),key,ref('VG-B'),customerRow.id,service.id,resource,person.name,person.email,person.phone,quote.from,quote.end,quote.guests,quote.units,service.price_cents,quote.total,person.note,dest]);
   if(result)return result;
-  const duplicate=await one(c,'SELECT ref,status,total_cents,contact_email FROM vg_bookings WHERE request_key=$1',[key]);
-  if(!duplicate||duplicate.contact_email!==person.email)conflict('Request identifier already used.');
+  const duplicate=await one(c,'SELECT ref,status,total_cents,contact_email,destination FROM vg_bookings WHERE request_key=$1',[key]);
+  if(!duplicate||duplicate.contact_email!==person.email||duplicate.destination!==dest)conflict('Request identifier already used.');
   return {ref:duplicate.ref,status:duplicate.status,total_cents:duplicate.total_cents};
  });
 }
 export async function createOrder(db,body){
- const person=contact(body);const key=uuid(body.request_key,'Request key');const pickup=body.pickup_date?futureDay(body.pickup_date):null;
+ const person=contact(body);const key=uuid(body.request_key,'Request key');const pickup=body.pickup_date?futureDay(body.pickup_date):null;const dest=destination(body.destination);const stockColumn=dest==='caravaca'?'stock_caravaca':'stock';
  if(!Array.isArray(body.items)||body.items.length<1||body.items.length>20)bad('Choose one or more products.');
  const desired=new Map();for(const line of body.items){const id=slug(line.product_id,'Product');const qty=integer(line.quantity,'Quantity',1,20);if(desired.has(id))bad('Duplicate product.');desired.set(id,qty);}
  if([...desired.values()].reduce((a,b)=>a+b,0)>100)bad('Order quantity is too large.');
  return transaction(db,async c=>{
-  const existing=await one(c,'SELECT ref,status,contact_email,total_cents FROM vg_orders WHERE request_key=$1',[key]);
-  if(existing){if(existing.contact_email!==person.email)conflict('Request identifier already used.');return {ref:existing.ref,status:existing.status,total_cents:existing.total_cents};}
+  const existing=await one(c,'SELECT ref,status,contact_email,total_cents,destination FROM vg_orders WHERE request_key=$1',[key]);
+  if(existing){if(existing.contact_email!==person.email||existing.destination!==dest)conflict('Request identifier already used.');return {ref:existing.ref,status:existing.status,total_cents:existing.total_cents};}
   const available=await rows(c,'SELECT * FROM vg_products WHERE id=ANY($1::text[]) AND active=true ORDER BY id',[[...desired.keys()]]);
   if(available.length!==desired.size)bad('A selected product is not available.');
   // A request never charges money or reserves stock. Stock is checked again at confirmation.
-  let total=0;for(const p of available){const qty=desired.get(p.id);if(p.stock!=null&&qty>p.stock)conflict('Requested quantity is currently unavailable.');total+=p.price_cents*qty;}
+  let total=0;for(const p of available){const qty=desired.get(p.id);if(p[stockColumn]!=null&&qty>p[stockColumn])conflict('Requested quantity is currently unavailable.');total+=p.price_cents*qty;}
   if(total>10000000)bad('Order total is too large.');
   const cus=await customer(c,person);const id=newId();
-  const added=await one(c,`INSERT INTO vg_orders(id,request_key,ref,customer_id,contact_name,contact_email,contact_phone,total_cents,pickup_date,note)
-   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(request_key) DO NOTHING RETURNING ref,status,total_cents`,
-   [id,key,ref('VG-O'),cus.id,person.name,person.email,person.phone,total,pickup,person.note]);
-  if(!added){const duplicate=await one(c,'SELECT ref,status,total_cents,contact_email FROM vg_orders WHERE request_key=$1',[key]);if(!duplicate||duplicate.contact_email!==person.email)conflict('Request identifier already used.');return {ref:duplicate.ref,status:duplicate.status,total_cents:duplicate.total_cents};}
+  const added=await one(c,`INSERT INTO vg_orders(id,request_key,ref,customer_id,contact_name,contact_email,contact_phone,total_cents,pickup_date,note,destination)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(request_key) DO NOTHING RETURNING ref,status,total_cents`,
+   [id,key,ref('VG-O'),cus.id,person.name,person.email,person.phone,total,pickup,person.note,dest]);
+  if(!added){const duplicate=await one(c,'SELECT ref,status,total_cents,contact_email,destination FROM vg_orders WHERE request_key=$1',[key]);if(!duplicate||duplicate.contact_email!==person.email||duplicate.destination!==dest)conflict('Request identifier already used.');return {ref:duplicate.ref,status:duplicate.status,total_cents:duplicate.total_cents};}
   for(const p of available)await c.query('INSERT INTO vg_order_items(order_id,product_id,product_name,quantity,price_cents) VALUES($1,$2,$3,$4,$5)',[id,p.id,p.name_en,desired.get(p.id),p.price_cents]);
   return added;
  });
@@ -65,6 +67,8 @@ export async function setBookingStatus(db,body){
   const booking=await one(c,'SELECT *,start_date::text AS start_date,end_date::text AS end_date FROM vg_bookings WHERE id=$1 FOR UPDATE',[id]);if(!booking)missing();
   if(!allowedTransition('booking',booking.status,status))conflict('This status change is not permitted.');
   if(status==='confirmed'){
+   if(retiredService(booking.service_id))conflict('This experience has been paused.');
+   if(booking.service_id==='motor-tour'&&booking.total_cents===0)conflict('Set an agreed tour price before confirming.');
    const resource=await one(c,'SELECT capacity FROM vg_resources WHERE id=$1 FOR UPDATE',[booking.resource]);
    const overlapping=await rows(c,`SELECT units,start_date::text AS start_date,end_date::text AS end_date FROM vg_bookings
      WHERE resource=$1 AND id<>$2 AND status IN ('confirmed','completed') AND start_date<$3 AND end_date>$4`,[booking.resource,id,booking.end_date,booking.start_date]);
@@ -73,17 +77,22 @@ export async function setBookingStatus(db,body){
   await c.query('UPDATE vg_bookings SET status=$2,updated_at=now() WHERE id=$1',[id,status]);await audit(c,'booking:'+status,id);return {ok:true};
  });
 }
+export async function quoteBooking(db,body){
+ const id=uuid(body.id),total=integer(body.total_cents,'Agreed tour price',1,100000000);
+ return transaction(db,async c=>{const b=await one(c,'SELECT * FROM vg_bookings WHERE id=$1 FOR UPDATE',[id]);if(!b)missing();if(b.service_id!=='motor-tour'||b.status!=='pending')conflict('Only pending motorcycle tours can be quoted.');await c.query('UPDATE vg_bookings SET total_cents=$2,price_cents=$3,updated_at=now() WHERE id=$1',[id,total,Math.round(total/b.guests)]);await audit(c,'booking:quote',id);return {ok:true};});
+}
 export async function setOrderStatus(db,body){
  const id=uuid(body.id),status=text(body.status,'Status',{min:1,max:20});
  return transaction(db,async c=>{
   const order=await one(c,'SELECT * FROM vg_orders WHERE id=$1 FOR UPDATE',[id]);if(!order)missing();
   if(!allowedTransition('order',order.status,status))conflict('This status change is not permitted.');
+  const stockColumn=order.destination==='caravaca'?'stock_caravaca':'stock';
   const lines=await rows(c,'SELECT product_id,quantity FROM vg_order_items WHERE order_id=$1 ORDER BY product_id',[id]);
   if(status==='confirmed'||(status==='cancelled'&&order.status==='confirmed')){
-   const catalog=await rows(c,'SELECT id,stock,active FROM vg_products WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE',[lines.map(l=>l.product_id)]);
+   const catalog=await rows(c,`SELECT id,${stockColumn} AS stock,active FROM vg_products WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE`,[lines.map(l=>l.product_id)]);
    for(const l of lines){const p=catalog.find(x=>x.id===l.product_id);if(!p||p.stock===null)conflict('Set an actual stock quantity for each product before confirming or cancelling.');
     if(status==='confirmed'&&(!p.active||p.stock<l.quantity))conflict('Insufficient stock for '+l.product_id+'.');}
-   for(const l of lines)await c.query('UPDATE vg_products SET stock=stock+$2,updated_at=now() WHERE id=$1',[l.product_id,status==='confirmed'?-l.quantity:l.quantity]);
+   for(const l of lines)await c.query(`UPDATE vg_products SET ${stockColumn}=${stockColumn}+$2,updated_at=now() WHERE id=$1`,[l.product_id,status==='confirmed'?-l.quantity:l.quantity]);
   }
   await c.query('UPDATE vg_orders SET status=$2,updated_at=now() WHERE id=$1',[id,status]);await audit(c,'order:'+status,id);return {ok:true};
  });
@@ -98,12 +107,13 @@ export async function saveCustomer(db,body){
 export async function saveProduct(db,body){
  const id=slug(body.id);const names=['name_en','name_es','name_sv'].map(k=>text(body[k],k,{min:2,max:120}));
  const category=text(body.category,'Category',{min:2,max:60}),price=integer(body.price_cents,'Price',0,1000000),stock=body.stock===null?null:integer(body.stock,'Stock',0,1000000);
+ const second=body.stock_caravaca==null?null:integer(body.stock_caravaca,'Caravaca stock',0,1000000);
  if(typeof body.active!=='boolean')bad('Active is invalid.');
- await transaction(db,async c=>{await c.query(`INSERT INTO vg_products(id,name_en,name_es,name_sv,category,price_cents,stock,active)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO UPDATE SET name_en=EXCLUDED.name_en,name_es=EXCLUDED.name_es,name_sv=EXCLUDED.name_sv,category=EXCLUDED.category,price_cents=EXCLUDED.price_cents,stock=EXCLUDED.stock,active=EXCLUDED.active,updated_at=now()`,[id,...names,category,price,stock,body.active]);await audit(c,'product:save',id);});return {ok:true};
+ await transaction(db,async c=>{await c.query(`INSERT INTO vg_products(id,name_en,name_es,name_sv,category,price_cents,stock,active,stock_caravaca)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO UPDATE SET name_en=EXCLUDED.name_en,name_es=EXCLUDED.name_es,name_sv=EXCLUDED.name_sv,category=EXCLUDED.category,price_cents=EXCLUDED.price_cents,stock=EXCLUDED.stock,active=EXCLUDED.active,stock_caravaca=CASE WHEN $10 THEN EXCLUDED.stock_caravaca ELSE vg_products.stock_caravaca END,updated_at=now()`,[id,...names,category,price,stock,body.active,second,Object.hasOwn(body,'stock_caravaca')]);await audit(c,'product:save',id);});return {ok:true};
 }
 export async function saveService(db,body){
- const id=slug(body.id);const price=integer(body.price_cents,'Price',0,1000000);if(typeof body.active!=='boolean')bad('Active is invalid.');
+ const id=slug(body.id);if(retiredService(id)&&body.active)bad('This experience is paused.');const price=integer(body.price_cents,'Price',0,1000000);if(typeof body.active!=='boolean')bad('Active is invalid.');
  await transaction(db,async c=>{const r=await c.query('UPDATE vg_services SET price_cents=$2,active=$3 WHERE id=$1',[id,price,body.active]);if(!r.rowCount)missing();await audit(c,'service:update',id);});return {ok:true};
 }
 export async function saveCapacity(db,body){
@@ -120,8 +130,8 @@ export async function addFinance(db,body){
  const id=newId(),date=day(body.entry_date),description=text(body.description,'Description',{min:2,max:160}),category=text(body.category,'Category',{min:1,max:80});
  if(!financeCategories.includes(category))bad('Select a category.');
  if(!['income','expense'].includes(body.direction)||!['planned','actual'].includes(body.kind))bad('Choose a type and direction.');
- const amount=integer(body.amount_cents,'Amount',1,1000000000);
- await transaction(db,async c=>{await c.query('INSERT INTO vg_finance(id,entry_date,description,category,direction,kind,amount_cents) VALUES($1,$2,$3,$4,$5,$6,$7)',[id,date,description,category,body.direction,body.kind,amount]);await audit(c,'finance:add',id);});return {ok:true};
+ const amount=integer(body.amount_cents,'Amount',1,1000000000),dest=destination(body.destination,{shared:true});
+ await transaction(db,async c=>{await c.query('INSERT INTO vg_finance(id,entry_date,description,category,direction,kind,amount_cents,destination) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,date,description,category,body.direction,body.kind,amount,dest]);await audit(c,'finance:add',id);});return {ok:true};
 }
 export async function deleteFinance(db,body){
  const id=uuid(body.id);await transaction(db,async c=>{const r=await c.query('DELETE FROM vg_finance WHERE id=$1',[id]);if(!r.rowCount)missing();await audit(c,'finance:delete',id);});return {ok:true};

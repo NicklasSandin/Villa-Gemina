@@ -1,6 +1,6 @@
 import pg from 'pg';
 import { schema } from './schema.js';
-import { resources, services, products } from './catalog.js';
+import { resources, services, products, publicServices } from './catalog.js';
 import { HttpError } from './validation.js';
 
 let pool;
@@ -23,6 +23,18 @@ export async function initialize(db){
    for(const s of services)await client.query('INSERT INTO vg_services(id,name_en,name_es,name_sv,price_cents,unit,resource,max_guests,nights) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO NOTHING',[s.id,s.name_en,s.name_es,s.name_sv,s.price_cents,s.unit,s.resource,s.max_guests,s.nights]);
    for(const p of products)await client.query('INSERT INTO vg_products(id,name_en,name_es,name_sv,category,price_cents,stock,active) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO NOTHING',[p.id,p.name_en,p.name_es,p.name_sv,p.category,p.price_cents,p.stock,p.active]);
    await client.query("INSERT INTO vg_setup(key,value) VALUES('catalog-v1','1') ON CONFLICT DO NOTHING");
+  }
+  // The second destination is additive. Existing data retains Priego as its default;
+  // prices remain shared, while each location has independent capacity and stock.
+  const v2=await client.query("SELECT value FROM vg_setup WHERE key='destinations-v2'");
+  if(!v2.rows.length){
+   for(const row of resources.filter(r=>r[0]!=='castrum')){
+    await client.query('INSERT INTO vg_resources(id,name,capacity) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING',row);
+    await client.query('INSERT INTO vg_resources(id,name,capacity) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING',['caravaca-'+row[0],row[1],row[2]]);
+   }
+   for(const s of publicServices)await client.query('INSERT INTO vg_services(id,name_en,name_es,name_sv,price_cents,unit,resource,max_guests,nights) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO NOTHING',[s.id,s.name_en,s.name_es,s.name_sv,s.price_cents,s.unit,s.resource,s.max_guests,s.nights]);
+   await client.query("UPDATE vg_services SET active=false WHERE id LIKE 'castrum-%'");
+   await client.query("INSERT INTO vg_setup(key,value) VALUES('destinations-v2','1')");
   }
   await client.query('COMMIT');
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
