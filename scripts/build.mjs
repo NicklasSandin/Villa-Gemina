@@ -22,7 +22,7 @@ const entries = [
   'data/ride-guide.js',
   'data/gastronomy.js',
   'data/culinary.js',
-  'data/retail.js',
+  'data/retail.js','data/deli.js',
   'culinary-ui.js',
   'project.html',
   'styles.css',

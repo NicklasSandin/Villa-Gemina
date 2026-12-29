@@ -22,7 +22,7 @@ async function call(action,body,expected=200,{origin='https://villa.test',auth=t
  const json=await result.json();assert.equal(result.status,expected,action+': '+JSON.stringify(json));if(result.headers.has('set-cookie'))cookie=result.headers.get('set-cookie').split(';')[0];return json;
 }
 const health=await call('health');assert.equal(health.ready,true);assert.equal(health.adminConfigured,true);
-const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(catalogue.services.length,11);assert.ok(!catalogue.services.some(s=>s.id.startsWith('castrum-')));assert.ok(catalogue.services.some(s=>s.id==='motor-tour'));assert.equal(catalogue.products.length,65);assert.equal(catalogue.ready,true);
+const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(catalogue.services.length,11);assert.ok(!catalogue.services.some(s=>s.id.startsWith('castrum-')));assert.ok(catalogue.services.some(s=>s.id==='motor-tour'));assert.equal(catalogue.products.length,82);assert.equal(catalogue.ready,true);
 await call('admin',undefined,401);await call('login',{email,password:'incorrect'},401);
 await call('login',{email,password},403,{origin:'https://other.test'});
 await call('login',{email,password});assert.match(cookie,/^__Host-vg_session=/);assert.equal((await call('session')).email,email);
@@ -87,7 +87,7 @@ assert.equal((await call('admin')).products.find(x=>x.id==='oil').stock_caravaca
 
 // Destination-specific products use the persistent catalogue and existing admin workflow.
 const c2=await call('catalog&destination=caravaca',undefined,200,{auth:false});
-assert.equal(c2.products.length,65);assert.ok(c2.products.some(p=>p.id==='caravaca-rice'));assert.ok(c2.products.some(p=>p.id==='priego-turrolate'));
+assert.equal(c2.products.length,82);assert.ok(c2.products.some(p=>p.id==='caravaca-rice'));assert.ok(c2.products.some(p=>p.id==='priego-turrolate'));
 assert.ok(catalogue.products.some(p=>p.id==='priego-turrolate'));assert.ok(catalogue.products.some(p=>p.id==='caravaca-rice'));
 const newSku={...contact,request_key:randomUUID(),destination:'caravaca',items:[{product_id:'caravaca-rice',quantity:2}]};
 await call('order',{...newSku,destination:'priego'},400,{ip:'retail-new'});
@@ -99,6 +99,15 @@ assert.equal((await call('catalog&destination=caravaca')).products.find(p=>p.id=
 const ship={...newSku,destination:'priego',fulfillment_method:'shipping',shipping_country:'SE',shipping_address:'Testgatan 1',shipping_city:'Stockholm',shipping_postcode:'111 22',items:[...newSku.items,{product_id:'oil',quantity:6}],request_key:randomUUID()};
 await call('order',{...ship,shipping_country:'US'},400,{ip:'eu'});
 await call('order',{...ship,shipping_address:''},400,{ip:'eu'});
+const vino={...ship,request_key:randomUUID(),items:[{product_id:'priego-wine-9',quantity:1}]};
+await call('order',vino,400,{ip:'wine'});
+const wineOrder=await call('order',{...vino,adult_confirmed:true},201,{ip:'wine'});
+const adminWine=await call('admin');
+const wineId=adminWine.orders.find(x=>x.ref===wineOrder.ref).id;
+await call('shipping-quote',{id:wineId,shipping_cents:900});
+await call('product-save',{...adminWine.products.find(x=>x.id==='priego-wine-9'),stock:1});
+await call('order-status',{id:wineId,status:'confirmed'},409);
+await call('order-status',{id:wineId,status:'confirmed',wine_verified:true});
 const sw=await call('order',ship,201,{ip:'eu'});
 const so=(await call('admin')).orders.find(x=>x.ref===sw.ref);
 assert.equal(so.delivery.city,'Stockholm');
@@ -134,7 +143,7 @@ assert.equal((await lq("SELECT stock FROM vg_products WHERE id='oil'")).rows[0].
 assert.equal((await lq("SELECT capacity FROM vg_resources WHERE id='villa'")).rows[0].capacity,7);
 assert.equal((await lq("SELECT price_cents FROM vg_services WHERE id='villa'")).rows[0].price_cents,49900);
 assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='caravaca-rice'")).rows[0].price_cents,650);
-assert.equal((await lq("SELECT count(*)::int AS total FROM vg_products")).rows[0].total,65);
+assert.equal((await lq("SELECT count(*)::int AS total FROM vg_products")).rows[0].total,82);
 await legacy.close();
 await pg.close();
 console.log('PASS: PostgreSQL schema, seed, login/logout, origin protection, request idempotency, server-side prices, availability, independent destination stock/capacity, tour quotes, retired services, CRM, finance and fail-closed configuration.');

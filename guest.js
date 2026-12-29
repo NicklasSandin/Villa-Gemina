@@ -1,3 +1,4 @@
+import {sections} from './data/deli.js';
 import {retailById,euCountries,productForDestination} from './data/retail.js';
 import {menus,culinaryUI} from './data/culinary.js';
 import {culinaryPhoto} from './culinary-ui.js';
@@ -13,6 +14,10 @@ Object.assign(dictionary.en,{location:'Destination',aboutLocation:'Discover this
 Object.assign(dictionary.es,{location:'Destino',aboutLocation:'Descubre este destino',footnote:'Proyecto en desarrollo · Andalucía y Murcia, España · Sin pago en línea',shopTitle:'Los sabores locales de Villa Gemina',priceRequest:'Precio a consultar'});
 Object.assign(dictionary.sv,{location:'Destination',aboutLocation:'Upptäck destinationen',footnote:'Projekt under utveckling · Andalusien och Murcia, Spanien · Ingen onlinebetalning',shopTitle:'Villa Geminas lokala smaker',priceRequest:'Pris på förfrågan'});
 const shopLabels={
+ wineInfo:['Wine selection for adults. Bottle size, vintage, price and delivery eligibility are confirmed individually.','Selección para adultos. Confirmamos formato, añada, precio y posibilidad de envío en cada caso.','Vin för vuxna. Vi bekräftar flaskstorlek, årgång, pris och leveransmöjlighet individuellt.'],
+ verifyAge:['I meet the legal age for buying wine where I live. Age and delivery conditions will be checked before confirmation.','Tengo la edad legal para comprar vino en mi lugar de residencia. Se comprobarán la edad y el envío antes de confirmar.','Jag har uppnått åldersgränsen för vinköp där jag bor. Ålder och leveransvillkor kontrolleras innan ordern bekräftas.'],
+ clearFilters:['Clear filters','Quitar filtros','Rensa filter'],
+
  shopTitle:['Villa Gemina deli','La despensa de Villa Gemina','Villa Geminas delikatessbutik'],
  shopIntro:['Mix specialities from Córdoba and Murcia in one basket. We deliver across the EU by arrangement. Prices are indicative. Only the farm shops have different ranges.','Combina especialidades de Córdoba y Murcia en una cesta. Envíos a toda la UE previa confirmación. Precios orientativos. Solo las tiendas físicas tienen surtidos diferentes.','Blanda delikatesser från Córdoba och Murcia i samma korg. Vi erbjuder leverans i hela EU efter bekräftelse. Priserna är preliminära. Bara de fysiska gårdsbutikerna har olika sortiment.'],
  search:['Search products','Buscar productos','Sök produkter'],range:['Farm shop range','Surtido de finca','Gårdsbutikens sortiment'],
@@ -71,14 +76,25 @@ function updateQuote(){
 function cartAdd(id,delta){const p=catalog.products.find(p=>p.id===id);if(!p)return;const next=(cart.get(id)||0)+delta;if(next<=0)cart.delete(id);else if(next<=Math.min(p.stock??20,20))cart.set(id,next);key=crypto.randomUUID();done=false;setMessage('');renderShop();}
 function renderShop(){
  const root=$('product-grid'),lines=$('cart-lines');root.replaceChildren();lines.replaceChildren();const category=$('filter').value;
- for(const categoryName of new Set(catalog.products.map(p=>p.category)))if(![...$('filter').options].some(o=>o.value===categoryName))$('filter').add(new Option(categoryName,categoryName));
+ const label=id=>sections[id]?.[['en','es','sv'].indexOf(lang)]||id;
+ const filter=$('filter');
+ const custom=[...new Set(catalog.products.filter(p=>!retailById[p.id]).map(p=>p.category))];
+ filter.replaceChildren(new Option(tr('all'),'all'),...Object.keys(sections).map(k=>new Option(label(k),k)),new Option('Pistrinum','Pistrinum'),new Option('Mercatus','Mercatus'),...custom.filter(x=>!['Mercatus','Pistrinum'].includes(x)).map(x=>new Option(x,'custom:'+x)));
+ filter.value=category||'all';
+ const matches=p=>category==='all'||(category==='wine'?retailById[p.id]?.wine:retailById[p.id]?.section===category||p.category===category||'custom:'+p.category===category);
+ const hasWine=[...cart.keys()].some(id=>retailById[id]?.wine);
+ $('wine-check').hidden=!hasWine;$('adult').required=hasWine;$('adult').disabled=!hasWine;
+ if(!hasWine)$('adult').checked=false;
  const clean=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const query=clean($('search').value.trim()),range=$('range').value;
- for(const p of catalog.products.filter(p=>(category==='all'||p.category===category)&&(range==='all'||productForDestination(p.id,range))&&clean([p.name_sv,p.name_es,p.name_en,loc(retailById[p.id]?.description)].join(' ')).includes(query))){
+ for(const p of catalog.products.filter(p=>matches(p)&&(range==='all'||productForDestination(p.id,range))&&clean([p.name_sv,p.name_es,p.name_en,label(retailById[p.id]?.section),retailById[p.id]?.wine?'vin vino wine':'',loc(retailById[p.id]?.description)].join(' ')).includes(query))){
  const info=retailById[p.id],card=el('article','product-card');card.id='sku-'+p.id;if(p.id===preferredProduct)card.classList.add('featured-product');
  const photo=culinaryPhoto(info?.photo,lang,localized(p));if(photo)card.append(photo);
- const group=el('div','product-card-heading');group.append(el('span','product-category',p.category));if(info&&info.where!=='both')group.append(el('span','product-region',info.where==='priego'?'Priego':'Caravaca'));card.append(group,el('h3','',localized(p)));if(info)card.append(el('p','product-description',loc(info.description)));
+ const group=el('div','product-card-heading');group.append(el('span','product-category',label(info?.section)||p.category));if(info&&info.where!=='both')group.append(el('span','product-region',info.where==='priego'?'Priego':'Caravaca'));card.append(group,el('h3','',localized(p)));if(info)card.append(el('p','product-description',loc(info.description)));
  card.append(el('p','product-price',money(p.price_cents)),el('p','product-availability',p.stock===null?tr('available'):p.stock===0?tr('outOfStock'):tr('inStock')+' '+p.stock));const add=el('button','btn dark',tr('request'));add.type='button';add.disabled=!catalog.ready||p.stock===0||(cart.get(p.id)||0)>=Math.min(p.stock??20,20);add.addEventListener('click',()=>cartAdd(p.id,1));card.append(add);root.append(card);}
+ $('matches').textContent=root.children.length+' / '+catalog.products.length;
+ $('wine-note').hidden=!hasWine&&!catalog.products.some(p=>retailById[p.id]?.wine&&$('sku-'+p.id));
+ document.querySelectorAll('[data-group]').forEach(b=>{b.textContent=label(b.dataset.group);b.setAttribute('aria-pressed',String(category===b.dataset.group))});
  let total=0;
  for(const [id,qty] of cart){const p=catalog.products.find(x=>x.id===id);if(!p)continue;total+=p.price_cents*qty;const row=el('div','cart-line'),description=el('div');description.append(el('p','',localized(p)),el('p','fine',money(p.price_cents*qty)));const controls=el('div','cart-controls');for(const delta of [-1,1]){if(delta===1)controls.append(el('span','',qty));const button=el('button','',delta===-1?'−':'+');button.type='button';button.setAttribute('aria-label',(delta===-1?'− ':'+ ')+localized(p));button.disabled=delta===1&&qty>=Math.min(p.stock??20,20);button.addEventListener('click',()=>cartAdd(id,delta));controls.append(button);}row.append(description,controls);lines.append(row);}
  if(loaded&&!root.children.length)root.append(el('p','fine',tr('none')));
@@ -108,14 +124,19 @@ if(page==='booking'){
  for(const id of ['service','visit-date','guests','nights'])$(id).addEventListener('input',updateQuote);
 }else{
  $('method').onchange=()=>{shippingFields();renderShop()};$('country').onchange=shippingFields;
+ for(const group of ['wine','honey','bread','meat','dairy','oil']){
+ const btn=el('button','');btn.type='button';btn.dataset.group=group;
+ btn.onclick=()=>{$('search').value='';$('filter').value=group;renderShop()};$('quick').append(btn);
+ }
+ $('clear').onclick=()=>{$('filter').value='all';$('search').value='';$('range').value='all';renderShop()};
  $('search').oninput=renderShop;$('range').onchange=renderShop;
- if(['Pistrinum','Mercatus'].includes(preferredCategory))$('filter').value=preferredCategory;$('pickup-date').min=today();$('pickup-date').max=addDays(today(),730);$('filter').addEventListener('change',renderShop);}
+ if(['Pistrinum','Mercatus',...Object.keys(sections)].includes(preferredCategory)){$('filter').add(new Option(preferredCategory,preferredCategory));$('filter').value=preferredCategory;}$('pickup-date').min=today();$('pickup-date').max=addDays(today(),730);$('filter').addEventListener('change',renderShop);}
 form.addEventListener('input',()=>{if(!submitting){key=crypto.randomUUID();done=false;setMessage('');updateButton();}});
 form.addEventListener('submit',async event=>{
  event.preventDefault();if(!form.reportValidity()||submit.disabled)return;const values=Object.fromEntries(new FormData(form));
  const data={destination,name:values.name,email:values.email,phone:values.phone||'',note:values.note||'',consent:values.consent==='on',language:lang,request_key:key};
  if(page==='booking')Object.assign(data,{service_id:values.service_id,start_date:values.start_date,guests:Number($('guests').value),nights:Number($('nights').value)});
- else Object.assign(data,{fulfillment_method:values.fulfillment_method,shipping_address:values.shipping_address,shipping_country:values.shipping_country,shipping_postcode:values.shipping_postcode,shipping_city:values.shipping_city,pickup_date:values.pickup_date||null,items:[...cart].map(([product_id,quantity])=>({product_id,quantity}))});
+ else Object.assign(data,{adult_confirmed:values.adult==='on',fulfillment_method:values.fulfillment_method,shipping_address:values.shipping_address,shipping_country:values.shipping_country,shipping_postcode:values.shipping_postcode,shipping_city:values.shipping_city,pickup_date:values.pickup_date||null,items:[...cart].map(([product_id,quantity])=>({product_id,quantity}))});
  submitting=true;$('destination-select').disabled=true;setMessage('');updateButton();
  try{
   const r=await fetch('/api/gemina?action='+(page==='booking'?'booking':'order'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});

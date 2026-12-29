@@ -1,4 +1,4 @@
-import {productForDestination,euCountries} from '../data/retail.js';
+import {productForDestination,euCountries,retailById} from '../data/retail.js';
 import {randomBytes} from 'node:crypto';
 import {transaction} from './database.js';
 import {HttpError,bad,text,integer,email,uuid,slug,day,futureDay,contact,bookingQuote,capacityAvailable,allowedTransition,newId,destination} from './validation.js';
@@ -59,6 +59,7 @@ export async function createOrder(db,body){
   if(existing){if(existing.contact_email!==person.email||existing.destination!==dest)conflict('Request identifier already used.');return {ref:existing.ref,status:existing.status,total_cents:existing.total_cents};}
   const available=await rows(c,'SELECT * FROM vg_products WHERE id=ANY($1::text[]) AND active=true ORDER BY id',[[...desired.keys()]]);
   if(available.length!==desired.size||!delivery&&available.some(p=>!productForDestination(p.id,dest)))bad('A selected product is not available at this destination.');
+  if(available.some(p=>retailById[p.id]?.wine)&&body.adult_confirmed!==true)bad('Confirm legal age for wine requests.');
   // A request never charges money or reserves stock. Stock is checked again at confirmation.
   let total=0;for(const p of available){const qty=desired.get(p.id);const availableQty=delivery?(p.stock==null||p.stock_caravaca==null?null:p.stock+p.stock_caravaca):p[stockColumn];if(availableQty!=null&&qty>availableQty)conflict('Requested quantity is currently unavailable.');total+=p.price_cents*qty;}
   if(total>10000000)bad('Order total is too large.');
@@ -110,6 +111,10 @@ export async function setOrderStatus(db,body){
    const catalog=await rows(c,'SELECT id,stock AS priego,stock_caravaca AS caravaca,active FROM vg_products WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE',[lines.map(l=>l.product_id)]);
    const allocations=[];
    if(status==='confirmed'){
+    if(lines.some(l=>retailById[l.product_id]?.wine)){
+     if(body.wine_verified!==true)conflict('Kontrollera ålder och leveransvillkor för vin.');
+     await audit(c,'order:wine-verified',id);
+    }
     const sites=order.delivery?['priego','caravaca']:[order.destination];
     const single=sites.find(site=>lines.every((line,i)=>catalog[i][site]>=line.quantity));
     for(const [i,line] of lines.entries()){
@@ -180,7 +185,7 @@ export async function adminData(db){
   rows(db,`SELECT c.*, (SELECT count(*)::int FROM vg_bookings b WHERE b.customer_id=c.id) AS booking_count,
     (SELECT count(*)::int FROM vg_orders o WHERE o.customer_id=c.id) AS order_count FROM vg_customers c ORDER BY updated_at DESC LIMIT 500`),
   rows(db,`SELECT b.*,b.start_date::text AS start_date,b.end_date::text AS end_date,s.name_sv AS service_name FROM vg_bookings b JOIN vg_services s ON s.id=b.service_id ORDER BY b.created_at DESC LIMIT 500`),
-  rows(db,`SELECT o.*,o.pickup_date::text AS pickup_date,COALESCE((SELECT json_agg(json_build_object('name',i.product_name,'quantity',i.quantity,'price_cents',i.price_cents) ORDER BY i.product_id) FROM vg_order_items i WHERE i.order_id=o.id),'[]'::json) AS items FROM vg_orders o ORDER BY o.created_at DESC LIMIT 500`),
+  rows(db,`SELECT o.*,o.pickup_date::text AS pickup_date,COALESCE((SELECT json_agg(json_build_object('id',i.product_id,'name',i.product_name,'quantity',i.quantity,'price_cents',i.price_cents) ORDER BY i.product_id) FROM vg_order_items i WHERE i.order_id=o.id),'[]'::json) AS items FROM vg_orders o ORDER BY o.created_at DESC LIMIT 500`),
   rows(db,'SELECT * FROM vg_products ORDER BY category,id'),rows(db,'SELECT * FROM vg_services ORDER BY id'),rows(db,'SELECT * FROM vg_resources ORDER BY id'),
   rows(db,'SELECT *,entry_date::text AS entry_date FROM vg_finance f ORDER BY f.entry_date DESC,f.created_at DESC LIMIT 2000'),
   rows(db,'SELECT action,target,created_at FROM vg_audit ORDER BY created_at DESC LIMIT 50'),

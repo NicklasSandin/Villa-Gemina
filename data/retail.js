@@ -75,7 +75,17 @@ const basic=[
  p('saffron','both','Mercatus',750,l('Saffron · 0.5 g','Azafrán · 0,5 g','Saffran · 0,5 g'),l('Packaged saffron; supplier and origin to be confirmed.','Azafrán envasado; origen y proveedor a confirmar.','Förpackad saffran; ursprung och leverantör bekräftas.'),'food-saffron'),
  p('gift','both','Mercatus',2500,l('Regional gift box','Caja regalo regional','Regional presentlåda'),l('A selection of local-style delicacies.','Selección de Delicias regionales.','Ett urval av regionalt inspirerade delikatesser.'))
 ];
+import {deli,wines} from './deli.js';
+for(const [id,region,price,name,section,photo,en,es,sv] of wines){
+ extraProducts.push({...p(id,region,'Vino',price,l(name,name,name),l(en,es,sv),photo),section,wine:true});
+}
+extraProducts.push({...p('greek-thyme','both','Mercatus',1290,l('Greek thyme honey · 250 g','Miel griega de tomillo · 250 g','Grekisk timjanhonung · 250 g'),l('A taste of the Greek islands. Spoon thyme blossom honey over strained yoghurt and compare it with our Murcian selection.','Prueba la miel de flor de tomillo sobre yogur griego y compárala con nuestra selección murciana.','Smaka den grekiska klassikern på tjock yoghurt med rostade valnötter. Jämför med timjanhonungen från Murcia.'),'product-honey'),section:'honey'});
 export const retailItems=[...basic,...sharedBread,...extraProducts];
+for(const item of retailItems){
+ const row=deli[item.id];if(!row)continue;
+ const [section,photo,en,es,sv]=row;
+ Object.assign(item,{section,photo,description:l(en,es,sv)});
+}
 export const retailById=Object.fromEntries(retailItems.map(p=>[p.id,p]));
 export const productForDestination=(id,destination)=>!retailById[id]||retailById[id].where==='both'||retailById[id].where===destination;
 export const retailFor=destination=>retailItems.filter(p=>productForDestination(p.id,destination));

@@ -54,7 +54,7 @@ export function renderCulinary(destination,lang){
   node.replaceChildren(el('h3','culinary-title',c(title)));
   if(category==='Mercatus')node.append(el('p','culinary-intro',c(regional[destination].intro)));
   const productGrid=el('div','retail-preview-grid');
-  const items=retailFor(destination).filter(p=>p.category===category).sort((a,b)=>Number(b.where===destination)-Number(a.where===destination));
+  const items=retailFor(destination).filter(p=>(category==="Mercatus"?p.category!=="Pistrinum":p.category===category)).sort((a,b)=>Number(b.where===destination)-Number(a.where===destination));
   for(const p of items){
    const card=el('article','retail-preview-card');const name=p['name_'+lang]||p.name_en;
    const figure=culinaryPhoto(p.photo,lang,name);if(figure)card.append(figure);
