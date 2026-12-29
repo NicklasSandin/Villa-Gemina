@@ -3,7 +3,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "framework": null,
-  "functions": { "api/gemina.js": { "maxDuration": 30 } },
+  "functions": { "api/gemina.js": { "maxDuration": 30, "includeFiles": "docs/*.pdf" } },
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },

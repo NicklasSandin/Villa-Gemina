@@ -14,3 +14,9 @@
 .admin-panel .data-table td a{display:block;color:#754326;text-decoration:underline;margin-top:.45rem}.admin-panel .data-table td{overflow-wrap:anywhere;white-space:normal;min-width:100px}.admin-panel .data-table td:nth-child(2){min-width:175px}.admin-panel .toolbar input[type=number]{max-width:86px}
 .admin-panel .data-table .loss{border-left:3px solid #9a3220;background:#fff1e9;color:#842813;padding:6px}
 .admin-panel .data-table:has(.loss) td:last-child{min-width:200px}
+.town-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:15px;margin-top:20px}
+.town-cards article{background:#f6f3e8;border-top:4px solid #824727;padding:22px;display:flex;flex-direction:column;align-items:flex-start}
+.town-cards h3{font:26px Georgia;margin:0}.town-cards p{flex:1}
+.town-cards a{display:block;margin-top:12px;font-weight:bold;color:#594129}
+.town-cards a:first-of-type{background:#374934;color:white;padding:12px;text-decoration:none}
+.admin-panel details{border-bottom:1px solid #d2cbb9;padding:15px 0}.admin-panel summary{cursor:pointer;font-weight:bold}.admin-panel details p{max-width:74ch;line-height:1.6}

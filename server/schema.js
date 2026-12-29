@@ -72,3 +72,7 @@ export const schema = [
  vat_bp integer CHECK(vat_bp BETWEEN 0 AND 10000), notes text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now()
 )`,
 ];
+schema.push(`CREATE TABLE IF NOT EXISTS vg_meetings (
+ id uuid PRIMARY KEY, town text NOT NULL, meeting_day date NOT NULL,
+ notes text NOT NULL, followup text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+)`);

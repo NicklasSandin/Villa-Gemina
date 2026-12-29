@@ -212,5 +212,18 @@ export async function adminData(db){
     (SELECT COALESCE(sum(total_cents),0)::text FROM vg_bookings WHERE status='confirmed') AS confirmed_bookings_cents,
     (SELECT COALESCE(sum(total_cents+COALESCE(shipping_cents,0)),0)::text FROM vg_orders WHERE status='confirmed') AS confirmed_orders_cents`)
  ]);
- return {purchases,sourcing,customers,bookings,orders,products,services,resources,finance,auditLog,summary,financeCategories,project};
+ const meetings=await rows(db,'SELECT id,town,meeting_day::text,notes,followup FROM vg_meetings ORDER BY meeting_day DESC,created_at DESC');
+ return {towns,meetings,purchases,sourcing,customers,bookings,orders,products,services,resources,finance,auditLog,summary,financeCategories,project};
+}
+
+import {towns} from './meetings.js';
+export async function addMeeting(db,b){
+ const town=slug(b.town);
+ if(!Object.hasOwn(towns,town))bad('Välj kommun.');
+ const id=newId(),when=day(b.meeting_day),notes=text(b.notes,'Notes',{min:1,max:2400}),follow=text(b.followup,'Next step',{max:500});
+ return transaction(db,async c=>{
+  await c.query('INSERT INTO vg_meetings(id,town,meeting_day,notes,followup) VALUES($1,$2,$3,$4,$5)',[id,town,when,notes,follow]);
+  await audit(c,'meeting-added',id);
+  return {id};
+ });
 }

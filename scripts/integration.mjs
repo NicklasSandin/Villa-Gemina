@@ -28,6 +28,34 @@ const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(ca
 await call('admin',undefined,401);await call('login',{email,password:'incorrect'},401);
 await call('login',{email,password},403,{origin:'https://other.test'});
 await call('login',{email,password});assert.match(cookie,/^__Host-vg_session=/);assert.equal((await call('session')).email,email);
+const meetingNote={town:'priego',meeting_day:'2026-12-29',notes:'Private meeting marker',followup:'Follow up'};
+await call('meeting-add',meetingNote,401,{auth:false});
+await call('meeting-add',{...meetingNote,town:'invalid'},400);
+await call('meeting-add',meetingNote);
+const meetingData=await call('admin');
+assert.equal(meetingData.meetings[0].notes,meetingNote.notes);
+assert.ok(!catalogue.meetings&&!catalogue.towns);
+for(const town of ['priego','almedinilla','caravaca']){
+ for(const mode of ['deck','brief']){
+  const query='meeting&town='+town+'&mode='+mode;
+  await call(query,undefined,401,{auth:false});
+  const page=await handler(new Request('https://villa.test/api/gemina?action='+query,{headers:{cookie}}));
+  assert.equal(page.status,200);assert.match(page.headers.get('cache-control'),/no-store/);
+  const html=await page.text();assert.ok(html.includes(meetingData.towns[town].name));
+  assert.ok(!html.includes(meetingNote.notes)&&!html.includes(meetingData.towns[town].phone)&&!html.includes(email));
+  assert.equal((html.match(/<section /g)||[]).length,mode==='deck'?7:0);
+  assert.ok(!html.includes('undefined'));
+ }
+}
+for(const file of ['dossier','kitchen']){
+ await call('archive&file='+file,undefined,401,{auth:false});
+ const pdf=await handler(new Request('https://villa.test/api/gemina?action=archive&file='+file,{headers:{cookie}}));
+ assert.equal(pdf.status,200);assert.equal(pdf.headers.get('content-type'),'application/pdf');
+ assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0,4).toString(),'%PDF');
+}
+await call('archive&file=../server/auth.js',undefined,404);
+await call('meeting&town=constructor&mode=deck',undefined,404);
+console.log('PASS: protected project meetings, 3 decks, 3 handouts, 2 PDF downloads and isolated notes.');
 assert.equal(verifyPassword(getConfig({ADMIN_EMAIL:email,ADMIN_PASSWORD_HASH:hashPassword(password)}),password),true);
 const from=addDays(today(),25);
 const procurement=await call('admin');

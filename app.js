@@ -1,3 +1,4 @@
+import {stories,care} from './data/heritage.js';
 import {renderCulinary} from './culinary-ui.js';
 import {regional} from './data/culinary.js';
 import {destinations,destinationUI,destinationIds,destinationFromURL,destinationLink} from './data/destinations.js';
@@ -84,6 +85,11 @@ function renderDestination(){
   const credit=make('figcaption',null,'photo-credit');credit.append(photoCredit(p,language));figure.append(img,credit);
   const content=make('div',null,'place-card-copy');content.append(make('h3',site.name),make('p',copy(site.desc)),link(copy(destinationUI.source)+' →',site.url,'text-link'));card.append(figure,content);list.append(card);
  }history.append(list);
+ const story=stories[destination][language],walk=make("div",null,"heritage-walk");
+ history.insertBefore(make("h3",story[0],"story-title"),list);
+ for(const i of [1,3,5]){const part=make("article");part.append(make("h4",story[i]),make("p",story[i+1]));walk.append(part);}
+ history.insertBefore(walk,list);
+ const [label,body]=care[language],careBox=make("details",null,"care-note");careBox.append(make("summary",label),make("p",body));history.append(careBox);
  renderRides();
  // Every entry point carries the chosen destination into the request form.
  all('a[href]').forEach(a=>{const h=a.getAttribute('href');if(h==='booking.html'||h==='shop.html'||/^booking\.html\?destination=[^&]+$/.test(h)||/^shop\.html\?destination=[^&]+$/.test(h))a.href=destinationLink(h.split('?')[0],destination);});

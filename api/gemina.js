@@ -1,3 +1,4 @@
+import {meeting,archive} from '../server/meetings.js';
 
 import {database,hasDatabase} from '../server/database.js';
 import {publicServices,products} from '../server/catalog.js';
@@ -13,6 +14,7 @@ async function body(req){
  try{const v=JSON.parse(raw);if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid');return v;}catch{throw new HttpError(400,'Invalid request body.');}
 }
 const mutations={
+ 'meeting-add':store.addMeeting,
  'booking-status':store.setBookingStatus,'booking-quote':store.quoteBooking,'shipping-quote':store.quoteShipping,'order-status':store.setOrderStatus,'customer-save':store.saveCustomer,
  'purchase-save':store.savePurchase,'product-save':store.saveProduct,'service-save':store.saveService,'capacity-save':store.saveCapacity,
  'finance-add':store.addFinance,'finance-delete':store.deleteFinance
@@ -41,6 +43,8 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
    if(method==='POST'&&action==='login'){const result=await login(db,req,cfg,await body(req));return json({ok:true,email:result.email},200,{'Set-Cookie':result.cookie});}
    if(method==='POST'&&action==='logout')return json({ok:true},200,{'Set-Cookie':await logout(db,req)});
    const current=await session(db,req,cfg);
+   if(method==='GET'&&action==='meeting')return meeting(new URL(req.url));
+   if(method==='GET'&&action==='archive')return await archive(new URL(req.url).searchParams.get('file'));
    if(method==='GET'&&action==='session')return json({email:current.email});
    if(method==='GET'&&action==='admin')return json(await store.adminData(db));
    if(method==='POST'&&Object.hasOwn(mutations,action))return json(await mutations[action](db,await body(req)));
