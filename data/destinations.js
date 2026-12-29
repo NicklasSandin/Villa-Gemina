@@ -2,8 +2,8 @@
 export const destinationIds=['priego','caravaca'];
 export const destinationNames={priego:'Priego de Córdoba',caravaca:'Caravaca de la Cruz'};
 export const selectDestination=value=>destinationIds.includes(value)?value:'priego';
-export const destinationFromURL=()=>selectDestination(new URL(location.href).searchParams.get('destination'));
-export const destinationLink=(path,id)=>path+'?destination='+encodeURIComponent(selectDestination(id));
+export const destinationFromURL=()=>{const url=new URL(location.href);const page=url.pathname.split('/').pop().replace(/\.html$/,'');return destinationIds.includes(page)?page:selectDestination(url.searchParams.get('destination'));};
+export const destinationLink=(path,id)=>{const selected=selectDestination(id);return ['index.html','./','/'].includes(path)?selected+'.html':path+'?destination='+encodeURIComponent(selected);};
 const l=(en,es,sv)=>({en,es,sv});
 export const destinationUI={
  choose:l('Choose your destination','Elige tu destino','Välj din destination'),

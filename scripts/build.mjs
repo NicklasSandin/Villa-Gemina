@@ -9,6 +9,13 @@ const output = resolve(root, 'public');
 // Never publish the repository root, build scripts, Git metadata or environment files.
 const entries = [
   'index.html',
+  'priego.html',
+  'caravaca.html',
+  'chooser.js',
+  'route-map.js',
+  'media.js',
+  'data/photos.js',
+  'data/routes.js',
   'project.html',
   'styles.css',
   'app.js',
@@ -34,7 +41,7 @@ for (const entry of entries) {
 // Old activity-area illustration remains in the source archive, not public output.
 await rm(resolve(output,'assets/field-camp.webp'),{force:true});
 
-for (const page of ['index.html', 'project.html', 'booking.html', 'shop.html', 'admin.html']) {
+for (const page of ['index.html', 'priego.html', 'caravaca.html', 'project.html', 'booking.html', 'shop.html', 'admin.html']) {
   if (!(await stat(resolve(output, page))).isFile()) {
     throw new Error(`Missing build output: ${page}`);
   }

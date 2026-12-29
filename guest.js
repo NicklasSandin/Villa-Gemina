@@ -54,7 +54,7 @@ async function loadCatalog(){
  catch{if(seq!==loadSeq)return;catalog.ready=false;setMessage(tr('error'),'error');}finally{if(seq===loadSeq){loaded=true;renderLocale();}}
 }
 function syncLocationLinks(){
- document.querySelectorAll('header a[href],footer a.brand').forEach(a=>{const base=a.getAttribute('href').split('?')[0];if(['./','index.html','booking.html','shop.html'].includes(base))a.href=destinationLink(base==='./'?'index.html':base,destination);});
+ document.querySelectorAll('header a[href],footer a.brand').forEach(a=>{const base=a.getAttribute('href').split('?')[0];if(['./','index.html'].includes(base))a.href='./';else if(['booking.html','shop.html'].includes(base))a.href=destinationLink(base,destination);});
  $('destination-more').href=destinationLink('index.html',destination)+'#destinations';
 }
 $('destination-select').value=destination;$('destination-select').addEventListener('change',()=>{
