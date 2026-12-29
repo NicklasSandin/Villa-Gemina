@@ -31,7 +31,7 @@ export const products = [
  ['panis-olivarum','Panis Olivarum · olive and rosemary','Panis Olivarum · aceituna y romero','Panis Olivarum · oliv och rosmarin','Pistrinum',460],
  ['panis-legionis','Panis Legionis · spelt and barley','Panis Legionis · espelta y cebada','Panis Legionis · dinkel och korn','Pistrinum',400],
  ['panis-mellitus','Panis Mellitus · fig, honey and walnut','Panis Mellitus · higo, miel y nuez','Panis Mellitus · fikon, honung och valnöt','Pistrinum',560],
- ['panis-artolaganus','Panis Artolaganus · olive oil bread','Panis Artolaganus · pan con aceite','Panis Artolaganus · olivoljebröd','Pistrinum',425],
+ ['panis-artolaganus','Panis Artolaganus · olive oil bread','Panis Artolaganus · pan con aceite','Panis Artolaganus · olivoljebröd','Pistrinum',414],
 ].map(([id,name_en,name_es,name_sv,category,price_cents])=>({id,name_en,name_es,name_sv,category,price_cents,stock:null,active:true})).concat(extraProducts);
 
 export const retiredService=id=>id.startsWith('castrum-');

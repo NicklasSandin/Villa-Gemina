@@ -83,11 +83,12 @@ const previous = {
   "priego-torta": 2490,
 };
 export async function reprice(client){
- const marker='margin35-v2';
+ const marker='margin35-v3';
  const done=await client.query('SELECT value FROM vg_setup WHERE key=$1',[marker]);
  if(done.rows.length)return;
  const v1=await client.query("SELECT value FROM vg_setup WHERE key='margin35-v1'");
- const baseline=v1.rows.length?lastList:previous;
+ const v2=await client.query("SELECT value FROM vg_setup WHERE key='margin35-v2'");
+ const baseline=v2.rows.length?secondList:v1.rows.length?{...secondList,...lastList}:previous;
  const {rows}=await client.query(`SELECT p.id,p.price_cents,b.cost_cents,b.extra_cents,b.vat_bp
    FROM vg_products p LEFT JOIN vg_purchasing b ON b.product_id=p.id`);
  const current=new Map(rows.map(row=>[row.id,row]));
@@ -166,4 +167,19 @@ const lastList = {
   "priego-sin-azucar": 450,
   "priego-porciones": 550,
   "priego-vinagre-px": 1290,
+};
+
+const secondList = {
+  "panis-artolaganus": 425,
+  "honey": 450,
+  "priego-oil": 1600,
+  "priego-hojiblanca": 915,
+  "caravaca-wine-1": 965,
+  "caravaca-wine-2": 1735,
+  "caravaca-wine-3": 930,
+  "caravaca-wine-5": 1080,
+  "caravaca-wine-7": 1080,
+  "priego-wine-9": 1160,
+  "priego-porciones": 530,
+  "priego-milflores": 1840
 };

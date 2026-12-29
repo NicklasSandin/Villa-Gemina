@@ -73,6 +73,15 @@ for(const p of catalogue.products){
  assert.ok((minimum-1)*65<(e.cents+e.extra)*(100+e.vat)&&minimum<=p.price_cents,p.id);
 }
 assert.ok(!catalogue.sourcing);
+const review=catalogue.products.filter(p=>procurement.sourcing.entries[p.id].direct);
+assert.equal(review.length,80);
+for(const p of review){
+ const {direct,estimate}=procurement.sourcing.entries[p.id];
+ assert.ok(direct.name&&direct.note&&direct.url.startsWith('https://')&&!p.direct);
+ if(estimate.round===3)assert.ok(estimate.previousCost>estimate.cents&&estimate.marketUrl);
+}
+assert.equal(review.filter(p=>procurement.sourcing.entries[p.id].estimate.round===3).length,12);
+assert.equal(review.filter(p=>p.price_cents<=procurement.sourcing.entries[p.id].estimate.market).length,2);
 const quote={id:'oil',supplier:'Test supplier',contact:'test@example.invalid',cost_cents:450,extra_cents:50,vat_bp:1000,stage:'quoted',notes:'test'};
 const override=calculatePurchase({price_cents:1100},quote,procurement.sourcing.entries.oil.estimate);assert.ok(!override.estimated);assert.equal(Math.round(override.profit),500);
 await call('purchase-save',quote,401,{auth:false});
@@ -204,7 +213,7 @@ assert.equal((await lq("SELECT price_cents FROM vg_services WHERE id='villa'")).
 assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='caravaca-rice'")).rows[0].price_cents,525);
 assert.equal((await lq("SELECT count(*)::int AS total FROM vg_products")).rows[0].total,94);
 assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='oil'")).rows[0].price_cents,895);
-await lq("DELETE FROM vg_setup WHERE key='margin35-v2'");
+await lq("DELETE FROM vg_setup WHERE key='margin35-v3'");
 await lq("INSERT INTO vg_setup(key,value) VALUES('margin35-v1','1')");
 await lq("UPDATE vg_products SET price_cents=1430 WHERE id='caravaca-wine-6'");
 await lq("UPDATE vg_products SET price_cents=1877 WHERE id='ham'");
@@ -213,6 +222,13 @@ await initialize(ldb);
 assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='oil'")).rows[0].price_cents,1862);
 assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='ham'")).rows[0].price_cents,1877);
 assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='caravaca-wine-6'")).rows[0].price_cents,900);
+await lq("DELETE FROM vg_setup WHERE key='margin35-v3'");
+await lq("INSERT INTO vg_setup(key,value) VALUES('margin35-v2','1')");
+await lq("UPDATE vg_products SET price_cents=1600 WHERE id='priego-oil'");
+await lq("UPDATE vg_products SET price_cents=600 WHERE id='honey'");
+await initialize(ldb);
+assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='priego-oil'")).rows[0].price_cents,1064);
+assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='honey'")).rows[0].price_cents,600);
 await legacy.close();
 await pg.close();
 console.log('PASS: PostgreSQL schema, seed, login/logout, origin protection, request idempotency, server-side prices, availability, independent destination stock/capacity, tour quotes, retired services, CRM, finance and fail-closed configuration.');

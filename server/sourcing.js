@@ -817,3 +817,5 @@ Object.assign(sourcing.entries, {
 });
 import { estimates } from './estimates.js';
 for(const [id,estimate] of Object.entries(estimates)) sourcing.entries[id].estimate=estimate;
+import {addDirectLeads} from './direct.js';
+addDirectLeads(sourcing);
