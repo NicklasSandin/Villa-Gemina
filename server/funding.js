@@ -12,14 +12,36 @@ function validate(value){
   throw new HttpError(400,'Kontrollera att du valt rätt finansieringsfil.');
 }
 
-export async function fundingPlan(db,input){
- if(input)validate(input);
+// Keep the original single-row table untouched, including its CHECK(id=1).
+const prepare=async db=>{
  await db.query('CREATE TABLE IF NOT EXISTS vg_funding_plan (id integer PRIMARY KEY CHECK(id=1), plan jsonb NOT NULL)');
- if(input){
-  const result=await db.query('INSERT INTO vg_funding_plan(id,plan) VALUES (1,$1::jsonb) ON CONFLICT DO NOTHING RETURNING id',[JSON.stringify(input)]);
-  if(!result.rows.length)throw new HttpError(409,'Det finns redan en plan. Uppdatera sidan.');
-  return {ok:true};
- }
- const {rows}=await db.query('SELECT plan FROM vg_funding_plan WHERE id=1');
- return rows[0]?.plan||null;
+ await db.query('CREATE TABLE IF NOT EXISTS vg_funding_caravaca (id integer PRIMARY KEY CHECK(id=1), plan jsonb NOT NULL)');
+};
+
+export async function fundingPlans(db){
+ await prepare(db);
+ const {rows}=await db.query('SELECT (SELECT plan FROM vg_funding_plan WHERE id=1) AS priego, (SELECT plan FROM vg_funding_caravaca WHERE id=1) AS caravaca');
+ return rows[0];
+}
+
+export async function importFunding(db,input){
+ const bundle=input.format==='villa-gemina-funding-v2';
+ const priego=bundle?input.priego:input;
+ const caravaca=bundle?input.caravaca:null;
+ if(!priego || (priego.destination && priego.destination!=='priego') ||
+   (bundle && (priego.destination!=='priego'||caravaca?.destination!=='caravaca')))
+  throw new HttpError(400,'Kontrollera destinationerna i filen.');
+ validate(priego);
+ if(bundle)validate(caravaca);
+ await prepare(db);
+ // One atomic statement, also when an earlier import already exists.
+ const {rows}=await db.query(`WITH p AS (
+   INSERT INTO vg_funding_plan(id,plan) VALUES(1,$1::jsonb) ON CONFLICT DO NOTHING RETURNING id
+ ), c AS (
+   INSERT INTO vg_funding_caravaca(id,plan) SELECT 1,$2::jsonb WHERE $2::jsonb IS NOT NULL ON CONFLICT DO NOTHING RETURNING id
+ ) SELECT EXISTS(SELECT 1 FROM p) AS priego, EXISTS(SELECT 1 FROM c) AS caravaca`,
+ [JSON.stringify(priego),bundle?JSON.stringify(caravaca):null]);
+ const added=rows[0];
+ if(!added.priego&&!added.caravaca)throw new HttpError(409,'Underlaget finns redan. Inget skrevs över. Uppdatera sidan.');
+ return {ok:true,added};
 }

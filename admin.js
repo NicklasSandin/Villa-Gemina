@@ -13,7 +13,7 @@ const date=s=>s?String(s).slice(0,10):'—';
 const statuses={pending:'Förfrågan',confirmed:'Bekräftad',completed:'Genomförd',fulfilled:'Expedierad',declined:'Avböjd',cancelled:'Avbokad'};
 const categories={'Lodging':'Boende','Camping':'Camping','Shop':'Butik','Bakery':'Bageri','Experiences':'Upplevelser','Other income':'Övriga intäkter','Food & supplies':'Mat och förbrukning','Staff':'Personal','Rent':'Arrende','Utilities':'Drift','Marketing':'Marknadsföring','Insurance':'Försäkring','Maintenance':'Underhåll','Equipment':'Utrustning','Permits':'Tillstånd','Other expense':'Övriga kostnader'};
 const names={funding:'Bidrag & finansiering',offers:'Offertcenter',project:'Projekt & kommunmöten',purchasing:'Leverantörer & inköp',overview:'Översikt',bookings:'Bokningar',customers:'Kundregister',orders:'Beställningar',products:'Butik & lager',services:'Priser & kapacitet',finance:'Ekonomi',audit:'Aktivitetslogg'};
-const subtitles={funding:'Priego de Córdoba och Almedinilla · Planering 2027 · Underlag 30 december 2026',offers:'Spanska förfrågningar, svar och prissättning',project:'Välj kommun och öppna ett separat fönster innan du delar skärmen.',purchasing:'Kandidater för offert. Kontrollera artikel, vikt, minimiorder och leveransvillkor före inköp.',overview:'Verksamhetens aktuella läge',bookings:'Förfrågningar måste bekräftas manuellt. Kapacitet kontrolleras vid bekräftelse.',customers:'Kontakter från boknings- och orderförfrågningar.',orders:'Kontrollera produktinformation, leveransvillkor och eventuell kylkedja. Stäm av frakt och totalpris med kunden före bekräftelse. Ingen onlinebetalning.',products:'Ändra sortiment, försökspriser och verkligt lagersaldo.',services:'Priser i EUR och delad kapacitet för bokningsbara resurser.',finance:'Planerat och faktiskt utfall hålls separat från obetalda förfrågningar.',audit:'De senaste 50 administrativa ändringarna.'};
+const subtitles={funding:'Planering 2027 · Underlag 30 december 2026',offers:'Spanska förfrågningar, svar och prissättning',project:'Välj kommun och öppna ett separat fönster innan du delar skärmen.',purchasing:'Kandidater för offert. Kontrollera artikel, vikt, minimiorder och leveransvillkor före inköp.',overview:'Verksamhetens aktuella läge',bookings:'Förfrågningar måste bekräftas manuellt. Kapacitet kontrolleras vid bekräftelse.',customers:'Kontakter från boknings- och orderförfrågningar.',orders:'Kontrollera produktinformation, leveransvillkor och eventuell kylkedja. Stäm av frakt och totalpris med kunden före bekräftelse. Ingen onlinebetalning.',products:'Ändra sortiment, försökspriser och verkligt lagersaldo.',services:'Priser i EUR och delad kapacitet för bokningsbara resurser.',finance:'Planerat och faktiskt utfall hålls separat från obetalda förfrågningar.',audit:'De senaste 50 administrativa ändringarna.'};
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined&&txt!==null)e.textContent=String(txt);if(cls)e.className=cls;return e;}
 function button(label,fn,cls='small-btn'){const b=el('button',label,cls);b.type='button';b.onclick=fn;return b;}
 function panel(title){const p=el('section',null,'panel admin-panel');p.append(el('h2',title));return p;}
@@ -242,17 +242,27 @@ function renderProject(root){
  root.append(archive);
 }
 
-let fundingView='Plan';
-async function renderFunding(root){
- const p=data.project;
+let fundingView='Plan',fundingDestination='priego';
+const fundingNames={priego:'Priego de Córdoba / Almedinilla',caravaca:'Caravaca de la Cruz'};
+async function renderFunding(root,notice=''){
  const loading=note('Hämtar underlag…');
- root.append(loading);
- let funding;
- try{({plan:funding}=await api('funding'));}
+ root.replaceChildren(loading);
+ let plans;
+ try{({plans}=await api('funding'));}
  catch(e){loading.textContent=e.message;return;}
  if(!root.isConnected)return;
- root.replaceChildren();
- if(!funding){
+ if(!plans){loading.textContent='Uppdatera sidan för att läsa destinationsplanerna.';return;}
+ const bar=el('div',null,'toolbar'),label=el('label','Destination '),picker=el('select'),content=el('div');
+ picker.setAttribute('aria-label','Destination');
+ for(const [id,title] of Object.entries(fundingNames)){
+  const option=el('option',title+(plans[id]?'':' · saknar underlag'));
+  option.value=id;picker.append(option);
+ }
+ picker.value=fundingDestination;
+ label.append(picker);bar.append(label);
+ root.replaceChildren(bar);
+ if(notice){const msg=note(notice);msg.setAttribute('role','status');root.append(msg);}
+ if(!plans.priego||!plans.caravaca){
   const box=panel('Importera privat finansieringsunderlag');
   const input=el('input'),status=note('');
   input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label','Välj finansieringsfil');
@@ -262,22 +272,49 @@ async function renderFunding(root){
    if(!file){status.textContent='Välj en JSON-fil först.';return;}
    save.disabled=true;
    try{
-    if(file.size>50000)throw Error('Filen är för stor.');
+    if(file.size>90000)throw Error('Filen är för stor.');
     const value=JSON.parse(await file.text());
-    if(!value?.sections||!value.contacts)throw Error('Välj en finansieringsfil.');
-    await api('funding',value);
-    if(root.isConnected)renderFunding(root);
+    if(value?.format!=='villa-gemina-funding-v2' && (!value?.sections||!value.contacts||plans.priego))
+     throw Error('Välj den gemensamma filen för båda destinationerna.');
+    const {added}=await api('funding',value);
+    if(!root.isConnected)return;
+    if(added.caravaca)fundingDestination='caravaca';
+    else fundingDestination='priego';
+    const names=Object.keys(fundingNames).filter(id=>added[id]).map(id=>fundingNames[id]);
+    await renderFunding(root,'Import klar för '+names.join(' och ')+'. Tidigare planer är oförändrade.');
    }catch(e){status.textContent=e instanceof SyntaxError?'Ogiltigt JSON-format.':e.message;save.disabled=false;}
   });
-  box.append(note('Välj JSON-filen och importera en gång. Underlaget sparas i databasen för inloggade administratörer.'),input,save,status);
-  root.append(box);return;
+  box.append(note('Välj den gemensamma JSON-filen. Bara saknade planer läggs till i databasen för inloggade administratörer. Den äldre filen gäller enbart Priego.'),input,save,status);
+  root.append(box);
  }
+ root.append(content);
+ function draw(){
+  fundingDestination=picker.value;
+  content.replaceChildren();
+  if(plans[fundingDestination])drawFunding(content,plans[fundingDestination],fundingDestination);
+  else content.append(note('Importera underlag för '+fundingNames[fundingDestination]+'.'));
+ }
+ picker.onchange=draw;draw();
+}
+
+function drawFunding(root,funding,destination){
+ const p=data.project,isMurcia=destination==='caravaca';
  const money=v=>typeof v==='number'?euro(Math.round(v*100)):v;
  const paused=p.capital.filter(([k])=>k.includes('Castrum')).reduce((sum,[,v])=>sum+v,0);
  const summary=el('div',null,'metrics');
- summary.append(metric('Aktuell plan',money(p.totalFunding-paused)),metric('Full utbyggnad',money(p.totalFunding)) );
+ summary.append(metric('Gemensam grundkalkyl',money(p.totalFunding-paused)),metric('Full utbyggnad',money(p.totalFunding)) );
  const warning=panel('Källor och ansökan');
- warning.append(externalLink('https://www.gruposubbetica.com/ayudas-leader-provisional/','Läs beskedet'),el('span',' · '),
+ if(isMurcia){
+  const sources=[
+   ['Integral · utlysning','https://www.integral.es/publicada-la-convocatoria-de-ayudas-leader-del-gal-integral/'],
+   ['M3 · villkor','https://www.integral.es/wp-content/uploads/2026/07/Medida-3.pdf'],
+   ['Poäng','https://www.integral.es/wp-content/uploads/2026/07/Baremos-Productivos.pdf'],
+   ...[[4748,'LEADER'],[655,'Camping'],[2097,'SEF'],[4091,'Cuota Cero']].map(([id,title])=>[title+' '+id,'https://sede.carm.es/web/pagina?IDCONTENIDO='+id+'&IDTIPO=240'])
+  ];
+  const links=el('div',null,'toolbar');
+  for(const [title,url] of sources)links.append(externalLink(url,title));
+  warning.append(links);
+ }else warning.append(externalLink('https://www.gruposubbetica.com/ayudas-leader-provisional/','Läs beskedet'),el('span',' · '),
  externalLink('https://www.juntadeandalucia.es/organismos/agriculturapescaaguaydesarrollorural/areas/desarrollo-rural/tramitacion-ayudas-dr-2023-2027/paginas/ayudas-leader-intervencion-7119-2-promotores.html','Villkor och ansökan'));
  const nav=el('div',null,'toolbar'),body=el('div');
  root.append(summary,warning,nav,body);
@@ -311,7 +348,7 @@ async function renderFunding(root){
   input.oninput=search;search();
  }
  function draft(){
-  const box=show('Spanskt mejlutkast till GDR',funding.contacts[0][2]);
+  const box=show(isMurcia?'Spanskt mejlutkast till Integral':'Spanskt mejlutkast till GDR',funding.contacts[0][2]);
   const area=el('textarea'),status=note('');
   area.rows=18;area.readOnly=true;area.lang='es';area.setAttribute('aria-label','Mejltext');area.value=funding.letter;
   status.setAttribute('role','status');
@@ -320,8 +357,9 @@ async function renderFunding(root){
    catch{status.textContent='Markera och kopiera manuellt.';if(value===area.value)area.select();}
   });}
   const bar=el('div',null,'toolbar');
-  bar.append(copy('Kopiera ämne',funding.subject),copy('Kopiera text',area.value),externalLink('/api/gemina?action=archive&file=dossier','Projektunderlag EN / ES'));
-  box.append(note('Granska belopp och datum och bifoga underlaget manuellt. Inget skickas här.'),el('h3',funding.subject),bar,status,area);
+  bar.append(copy('Kopiera ämne',funding.subject),copy('Kopiera text',area.value));
+  if(!isMurcia)bar.append(externalLink('/api/gemina?action=archive&file=dossier','Projektunderlag EN / ES'));
+  box.append(note(isMurcia?'Kontrollera plats och budget. Inget skickas automatiskt.':'Granska belopp och datum och bifoga underlaget manuellt. Inget skickas här.'),el('h3',funding.subject),bar,status,area);
  }
  const views=new Map([...funding.sections.map(([name,blocks])=>[name,()=>blocks.forEach(b=>show(...b))]),['Kontakter',contacts],['Mejlutkast',draft]]);
  function select(name){

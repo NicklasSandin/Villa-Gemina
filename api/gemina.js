@@ -1,4 +1,4 @@
-import {fundingPlan} from '../server/funding.js';
+import {fundingPlans,importFunding} from '../server/funding.js';
 import {dashboard,dispatch,answer,closeRequest} from '../server/rfq.js';
 import {meeting,archive} from '../server/meetings.js';
 
@@ -9,10 +9,10 @@ import {getConfig,assertOrigin,rateLimit,login,session,logout} from '../server/a
 import * as store from '../server/store.js';
 
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
-async function body(req){
+async function body(req,limit=20000){
  if(!(req.headers.get('content-type')||'').includes('application/json'))throw new HttpError(415,'Use application/json.');
- if(Number(req.headers.get('content-length')||0)>20000)throw new HttpError(413,'Request is too large.');
- const raw=await req.text();if(raw.length>20000)throw new HttpError(413,'Request is too large.');
+ if(Number(req.headers.get('content-length')||0)>limit)throw new HttpError(413,'Request is too large.');
+ const raw=await req.text();if(raw.length>limit)throw new HttpError(413,'Request is too large.');
  try{const v=JSON.parse(raw);if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid');return v;}catch{throw new HttpError(400,'Invalid request body.');}
 }
 const mutations={
@@ -49,8 +49,8 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     return json(await answer(db,await body(req),cfg.secret));
    }
    const current=await session(db,req,cfg);
-   if(action==='funding'&&method==='GET')return json({plan:await fundingPlan(db)});
-   if(action==='funding'&&method==='POST')return json(await fundingPlan(db,await body(req)),201);
+   if(action==='funding'&&method==='GET'){const plans=await fundingPlans(db);return json({plan:plans.priego,plans});}
+   if(action==='funding'&&method==='POST')return json(await importFunding(db,await body(req,48000)),201);
    if(method==='GET'&&action==='rfq')return json(await dashboard(db,env));
    if(method==='POST'&&action==='rfq-send'){
     await rateLimit(db,req,cfg,'rfq-send',90);
