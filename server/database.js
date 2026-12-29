@@ -36,6 +36,12 @@ export async function initialize(db){
    await client.query("UPDATE vg_services SET active=false WHERE id LIKE 'castrum-%'");
    await client.query("INSERT INTO vg_setup(key,value) VALUES('destinations-v2','1')");
   }
+  // Add retail SKUs on existing installations without overwriting stock, prices or admin edits.
+  const v3=await client.query("SELECT value FROM vg_setup WHERE key='culinary-retail-v3'");
+  if(!v3.rows.length){
+   for(const p of products)await client.query('INSERT INTO vg_products(id,name_en,name_es,name_sv,category,price_cents,stock,active) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO NOTHING',[p.id,p.name_en,p.name_es,p.name_sv,p.category,p.price_cents,p.stock,p.active]);
+   await client.query("INSERT INTO vg_setup(key,value) VALUES('culinary-retail-v3','1')");
+  }
   await client.query('COMMIT');
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }

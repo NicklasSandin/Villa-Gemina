@@ -1,3 +1,5 @@
+import {renderCulinary} from './culinary-ui.js';
+import {regional} from './data/culinary.js';
 import {destinations,destinationUI,destinationIds,destinationFromURL,destinationLink} from './data/destinations.js';
 import {photos} from './data/photos.js';
 import {routeMaps} from './data/all-routes.js';
@@ -24,7 +26,7 @@ function setLanguage(next){
  try{localStorage.setItem('villa-language',next)}catch{}
  all('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===next)));
  all('[data-t]').forEach(el=>{el.innerHTML=translations[next]?.[el.dataset.t]??defaultCopy.get(el.dataset.t)});
- renderDestination(); renderProgram(); renderRates(); renderGallery(); renderQuoteOptions();
+ renderDestination(); renderProgram(); renderCulinary(destination,language); renderRates(); renderGallery(); renderQuoteOptions();
 }
 function make(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
 function link(text,href,cls){const a=make('a',text,cls);a.href=href;return a;}
@@ -85,12 +87,14 @@ function renderDestination(){
  renderRides();
  // Every entry point carries the chosen destination into the request form.
  all('a[href]').forEach(a=>{const h=a.getAttribute('href');if(h==='booking.html'||h==='shop.html'||/^booking\.html\?destination=[^&]+$/.test(h)||/^shop\.html\?destination=[^&]+$/.test(h))a.href=destinationLink(h.split('?')[0],destination);});
- if(destination==='caravaca')document.querySelector('[data-t="marketText"]').textContent=({en:'Our planned shop features olive oil, regional cheeses, cured meats, saffron and bakery products. The regional assortment will be confirmed with suppliers in Murcia.',es:'Nuestra tienda ofrecerá aceite de oliva, quesos regionales, embutidos, azafrán y productos de panadería. El surtido regional se confirmará con proveedores de Murcia.',sv:'Den planerade butiken erbjuder olivolja, regionala ostar, charkuterier, saffran och bröd. Det lokala sortimentet bekräftas med leverantörer i Murcia.'})[language];
+ document.querySelector('[data-t="marketText"]').textContent=copy(regional[destination].intro);
 
 }
 function renderProgram(){
  const g=gastronomy;
+ byId('package-kicker').textContent='VILLA GEMINA · '+translateLabel(['4 DAYS / 3 NIGHTS','4 DÍAS / 3 NOCHES','4 DAGAR / 3 NÄTTER']);
  for(const [id,key] of [['package-title','title'],['package-intro','intro'],['package-price','packagePrice'],['package-couple','couple'],['package-book','requestPackage'],['includes-heading','includes'],['program-heading','dayHeading'],['package-note','note'],['menu-example','menuExample'],['menu-note','menuNote'],['bread-book','reserve']])byId(id).textContent=copy(g[key]);
+ byId('menu-example').hidden=true;
  byId('package-inclusions').replaceChildren(...g.inclusionItems.map(item=>make('li',copy(item))));
  const grid=byId('program');grid.replaceChildren();
  g.day.forEach((day,i)=>{

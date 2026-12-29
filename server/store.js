@@ -1,3 +1,4 @@
+import {productForDestination} from '../data/retail.js';
 import {randomBytes} from 'node:crypto';
 import {transaction} from './database.js';
 import {HttpError,bad,text,integer,email,uuid,slug,day,futureDay,contact,bookingQuote,capacityAvailable,allowedTransition,newId,destination} from './validation.js';
@@ -19,7 +20,7 @@ export async function getCatalog(db,location='priego'){
  return {
   destination:dest,
   services:await rows(db,"SELECT id,name_en,name_es,name_sv,price_cents,unit,max_guests,nights FROM vg_services WHERE active=true AND id NOT LIKE 'castrum-%' ORDER BY id"),
-  products:await rows(db,`SELECT id,name_en,name_es,name_sv,category,price_cents,${stockColumn} AS stock,active FROM vg_products WHERE active=true ORDER BY category,id`)
+  products:(await rows(db,`SELECT id,name_en,name_es,name_sv,category,price_cents,${stockColumn} AS stock,active FROM vg_products WHERE active=true ORDER BY category,id`)).filter(p=>productForDestination(p.id,dest))
  };
 }
 export async function createBooking(db,body){
@@ -48,7 +49,7 @@ export async function createOrder(db,body){
   const existing=await one(c,'SELECT ref,status,contact_email,total_cents,destination FROM vg_orders WHERE request_key=$1',[key]);
   if(existing){if(existing.contact_email!==person.email||existing.destination!==dest)conflict('Request identifier already used.');return {ref:existing.ref,status:existing.status,total_cents:existing.total_cents};}
   const available=await rows(c,'SELECT * FROM vg_products WHERE id=ANY($1::text[]) AND active=true ORDER BY id',[[...desired.keys()]]);
-  if(available.length!==desired.size)bad('A selected product is not available.');
+  if(available.length!==desired.size||available.some(p=>!productForDestination(p.id,dest)))bad('A selected product is not available at this destination.');
   // A request never charges money or reserves stock. Stock is checked again at confirmation.
   let total=0;for(const p of available){const qty=desired.get(p.id);if(p[stockColumn]!=null&&qty>p[stockColumn])conflict('Requested quantity is currently unavailable.');total+=p.price_cents*qty;}
   if(total>10000000)bad('Order total is too large.');

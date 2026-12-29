@@ -1,3 +1,6 @@
+import {retailById} from './data/retail.js';
+import {menus,culinaryUI} from './data/culinary.js';
+import {culinaryPhoto} from './culinary-ui.js';
 import {destinations,destinationUI,destinationFromURL,destinationLink,selectDestination} from './data/destinations.js';
 const page=document.body.dataset.page;
 const $=id=>document.getElementById(id);
@@ -9,10 +12,11 @@ const dictionary={
 Object.assign(dictionary.en,{location:'Destination',aboutLocation:'Discover this destination',footnote:'Project in development · Andalucía & Murcia, Spain · No online payment',shopTitle:'Local flavours of Villa Gemina',priceRequest:'Price on request'});
 Object.assign(dictionary.es,{location:'Destino',aboutLocation:'Descubre este destino',footnote:'Proyecto en desarrollo · Andalucía y Murcia, España · Sin pago en línea',shopTitle:'Los sabores locales de Villa Gemina',priceRequest:'Precio a consultar'});
 Object.assign(dictionary.sv,{location:'Destination',aboutLocation:'Upptäck destinationen',footnote:'Projekt under utveckling · Andalusien och Murcia, Spanien · Ingen onlinebetalning',shopTitle:'Villa Geminas lokala smaker',priceRequest:'Pris på förfrågan'});
-let destination=destinationFromURL(),initialService=new URL(location.href).searchParams.get('service')||'',route=new URL(location.href).searchParams.get('route')||'',loadSeq=0;
+let preferredProduct=new URL(location.href).searchParams.get('product')||'',preferredCategory=new URL(location.href).searchParams.get('category')||'',preferredMenu=new URL(location.href).searchParams.get('menu')||'',destination=destinationFromURL(),initialService=new URL(location.href).searchParams.get('service')||'',route=new URL(location.href).searchParams.get('route')||'',loadSeq=0;
 let lang='en';try{const l=localStorage.getItem('villa-language');if(dictionary[l])lang=l}catch{}
 const tr=k=>dictionary[lang][k]||dictionary.en[k]||k;
 const localized=item=>item['name_'+lang]||item.name_en;
+const loc=x=>x?.[lang]||x?.en||'';
 const money=cents=>new Intl.NumberFormat({en:'en-IE',es:'es-ES',sv:'sv-SE'}[lang],{style:'currency',currency:'EUR'}).format(cents/100);
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const addDays=(day,n)=>{const date=new Date(day+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+n);return date.toISOString().slice(0,10);};
@@ -42,7 +46,11 @@ function updateQuote(){
 function cartAdd(id,delta){const p=catalog.products.find(p=>p.id===id);if(!p)return;const next=(cart.get(id)||0)+delta;if(next<=0)cart.delete(id);else if(next<=Math.min(p.stock??20,20))cart.set(id,next);key=crypto.randomUUID();done=false;setMessage('');renderShop();}
 function renderShop(){
  const root=$('product-grid'),lines=$('cart-lines');root.replaceChildren();lines.replaceChildren();const category=$('filter').value;
- for(const p of catalog.products.filter(p=>category==='all'||p.category===category)){const card=el('article','product-card');card.append(el('span','product-category',p.category),el('h3','',localized(p)),el('p','product-price',money(p.price_cents)),el('p','product-availability',p.stock===null?tr('available'):p.stock===0?tr('outOfStock'):tr('inStock')+' '+p.stock));const add=el('button','btn dark',tr('request'));add.type='button';add.disabled=!catalog.ready||p.stock===0||(cart.get(p.id)||0)>=Math.min(p.stock??20,20);add.addEventListener('click',()=>cartAdd(p.id,1));card.append(add);root.append(card);}
+ for(const p of catalog.products.filter(p=>category==='all'||p.category===category).sort((a,b)=>Number(retailById[b.id]?.where===destination)-Number(retailById[a.id]?.where===destination))){
+ const info=retailById[p.id],card=el('article','product-card');card.id='sku-'+p.id;if(p.id===preferredProduct)card.classList.add('featured-product');
+ const photo=culinaryPhoto(info?.photo,lang,localized(p));if(photo)card.append(photo);
+ const group=el('div','product-card-heading');group.append(el('span','product-category',p.category));if(info?.where===destination)group.append(el('span','product-region',loc(culinaryUI.local)));card.append(group,el('h3','',localized(p)));if(info)card.append(el('p','product-description',loc(info.description)));
+ card.append(el('p','product-price',money(p.price_cents)),el('p','product-availability',p.stock===null?tr('available'):p.stock===0?tr('outOfStock'):tr('inStock')+' '+p.stock));const add=el('button','btn dark',tr('request'));add.type='button';add.disabled=!catalog.ready||p.stock===0||(cart.get(p.id)||0)>=Math.min(p.stock??20,20);add.addEventListener('click',()=>cartAdd(p.id,1));card.append(add);root.append(card);}
  let total=0;
  for(const [id,qty] of cart){const p=catalog.products.find(x=>x.id===id);if(!p)continue;total+=p.price_cents*qty;const row=el('div','cart-line'),description=el('div');description.append(el('p','',localized(p)),el('p','fine',money(p.price_cents*qty)));const controls=el('div','cart-controls');for(const delta of [-1,1]){if(delta===1)controls.append(el('span','',qty));const button=el('button','',delta===-1?'−':'+');button.type='button';button.setAttribute('aria-label',(delta===-1?'− ':'+ ')+localized(p));button.disabled=delta===1&&qty>=Math.min(p.stock??20,20);button.addEventListener('click',()=>cartAdd(id,delta));controls.append(button);}row.append(description,controls);lines.append(row);}
  if(!cart.size)lines.append(el('p','fine',tr('empty')));$('cart-total').textContent=money(total);updateButton();
@@ -51,22 +59,23 @@ function updateButton(){submit.disabled=submitting||done||!catalog.ready||(page=
 async function loadCatalog(){
  const seq=++loadSeq;const selected=destination;loaded=false;catalog={ready:false,services:[],products:[]};renderLocale();
  try{const r=await fetch('/api/gemina?action=catalog&destination='+encodeURIComponent(selected),{cache:'no-store'});if(!r.ok)throw Error('catalog');const result=await r.json();if(seq!==loadSeq)return;catalog=result;}
- catch{if(seq!==loadSeq)return;catalog.ready=false;setMessage(tr('error'),'error');}finally{if(seq===loadSeq){loaded=true;renderLocale();}}
+ catch{if(seq!==loadSeq)return;catalog.ready=false;setMessage(tr('error'),'error');}finally{if(seq===loadSeq){loaded=true;renderLocale();if(page==='shop'&&preferredProduct){ const card=$('sku-'+preferredProduct);if(card)card.scrollIntoView({block:'center',behavior:'instant'}); }}}
 }
 function syncLocationLinks(){
  document.querySelectorAll('header a[href],footer a.brand').forEach(a=>{const base=a.getAttribute('href').split('?')[0];if(['./','index.html'].includes(base))a.href='./';else if(['booking.html','shop.html'].includes(base))a.href=destinationLink(base,destination);});
  $('destination-more').href=destinationLink('index.html',destination)+'#destinations';
 }
 $('destination-select').value=destination;$('destination-select').addEventListener('change',()=>{
- if(route&&form.elements.note.value===route.slice(0,500))form.elements.note.value='';route='';initialService='';destination=selectDestination($('destination-select').value);const url=new URL(location.href);url.searchParams.set('destination',destination);url.searchParams.delete('route');url.searchParams.delete('service');history.replaceState(null,'',url);
+ if(route&&form.elements.note.value===route.slice(0,500))form.elements.note.value='';if(preferredMenu&&form.elements.note.value===menus[destination].find(m=>m.id===preferredMenu)?.title.en)form.elements.note.value='';route='';preferredProduct='';preferredMenu='';initialService='';destination=selectDestination($('destination-select').value);const url=new URL(location.href);url.searchParams.set('destination',destination);url.searchParams.delete('route');url.searchParams.delete('service');url.searchParams.delete('menu');url.searchParams.delete('product');history.replaceState(null,'',url);
  cart.clear();key=crypto.randomUUID();done=false;setMessage('');loadCatalog();
 });
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;try{localStorage.setItem('villa-language',lang)}catch{}renderLocale();}));
 if(page==='booking'){
  if(route&&initialService==='motor-tour')form.elements.note.value=route.slice(0,500);
+ if(preferredMenu&&initialService==='dinner'){const menu=menus[destination].find(m=>m.id===preferredMenu);if(menu)form.elements.note.value=menu.title.en;}
  $('visit-date').min=today();$('visit-date').max=addDays(today(),730);
  for(const id of ['service','visit-date','guests','nights'])$(id).addEventListener('input',updateQuote);
-}else{$('pickup-date').min=today();$('pickup-date').max=addDays(today(),730);$('filter').addEventListener('change',renderShop);}
+}else{if(['Pistrinum','Mercatus'].includes(preferredCategory))$('filter').value=preferredCategory;$('pickup-date').min=today();$('pickup-date').max=addDays(today(),730);$('filter').addEventListener('change',renderShop);}
 form.addEventListener('input',()=>{if(!submitting){key=crypto.randomUUID();done=false;setMessage('');updateButton();}});
 form.addEventListener('submit',async event=>{
  event.preventDefault();if(!form.reportValidity()||submit.disabled)return;const values=Object.fromEntries(new FormData(form));

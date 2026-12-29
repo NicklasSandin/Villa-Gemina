@@ -1,3 +1,4 @@
+import {productForDestination} from '../data/retail.js';
 import {database,hasDatabase} from '../server/database.js';
 import {publicServices,products} from '../server/catalog.js';
 import {HttpError,destination} from '../server/validation.js';
@@ -26,7 +27,7 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
    }
    if(method==='GET'&&action==='catalog'){
     const dest=destination(new URL(req.url).searchParams.get('destination'));
-    if(!configured())return json({ready:false,destination:dest,services:publicServices.map(({resource,...s})=>s),products});
+    if(!configured())return json({ready:false,destination:dest,services:publicServices.map(({resource,...s})=>s),products:products.filter(p=>productForDestination(p.id,dest))});
     const db=await getDb();return json({ready:cfg.configured,...await store.getCatalog(db,dest)});
    }
    if(!['POST','GET'].includes(method))throw new HttpError(405,'Method not allowed.');

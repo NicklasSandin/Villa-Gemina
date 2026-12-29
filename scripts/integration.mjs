@@ -22,7 +22,7 @@ async function call(action,body,expected=200,{origin='https://villa.test',auth=t
  const json=await result.json();assert.equal(result.status,expected,action+': '+JSON.stringify(json));if(result.headers.has('set-cookie'))cookie=result.headers.get('set-cookie').split(';')[0];return json;
 }
 const health=await call('health');assert.equal(health.ready,true);assert.equal(health.adminConfigured,true);
-const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(catalogue.services.length,11);assert.ok(!catalogue.services.some(s=>s.id.startsWith('castrum-')));assert.ok(catalogue.services.some(s=>s.id==='motor-tour'));assert.equal(catalogue.products.length,11);assert.equal(catalogue.ready,true);
+const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(catalogue.services.length,11);assert.ok(!catalogue.services.some(s=>s.id.startsWith('castrum-')));assert.ok(catalogue.services.some(s=>s.id==='motor-tour'));assert.equal(catalogue.products.length,25);assert.equal(catalogue.ready,true);
 await call('admin',undefined,401);await call('login',{email,password:'incorrect'},401);
 await call('login',{email,password},403,{origin:'https://other.test'});
 await call('login',{email,password});assert.match(cookie,/^__Host-vg_session=/);assert.equal((await call('session')).email,email);
@@ -85,6 +85,17 @@ assert.equal((await call('admin')).finance[0].destination,'caravaca');
 await initialize(db);
 assert.equal((await call('admin')).products.find(x=>x.id==='oil').stock_caravaca,5);
 
+// Destination-specific products use the persistent catalogue and existing admin workflow.
+const c2=await call('catalog&destination=caravaca',undefined,200,{auth:false});
+assert.equal(c2.products.length,25);assert.ok(c2.products.some(p=>p.id==='caravaca-rice'));assert.ok(!c2.products.some(p=>p.id==='priego-turrolate'));
+assert.ok(catalogue.products.some(p=>p.id==='priego-turrolate'));assert.ok(!catalogue.products.some(p=>p.id==='caravaca-rice'));
+const newSku={...contact,request_key:randomUUID(),destination:'caravaca',items:[{product_id:'caravaca-rice',quantity:2}]};
+await call('order',{...newSku,destination:'priego'},400,{ip:'retail-new'});
+const localOrder=await call('order',newSku,201,{ip:'retail-new'});assert.equal(localOrder.total_cents,1300);
+const adminLocal=await call('admin');const rice=adminLocal.products.find(p=>p.id==='caravaca-rice');assert.equal(rice.stock_caravaca,null);
+const orderLocal=adminLocal.orders.find(o=>o.ref===localOrder.ref);
+await call('order-status',{id:orderLocal.id,status:'confirmed'},409);await call('product-save',{...rice,stock_caravaca:4,stock:0});await call('order-status',{id:orderLocal.id,status:'confirmed'});
+assert.equal((await call('catalog&destination=caravaca')).products.find(p=>p.id==='caravaca-rice').stock,2);
 await call('logout',{});await call('admin',undefined,401);
 const unavailable=makeHandler({configured:()=>false,env});
 assert.equal((await unavailable(new Request('https://villa.test/api/gemina?action=booking',{method:'POST',headers:{origin:'https://villa.test','content-type':'application/json'},body:JSON.stringify(b)}))).status,503);
@@ -108,6 +119,8 @@ assert.equal((await lq("SELECT destination FROM vg_bookings WHERE id=$1",[oldBoo
 assert.equal((await lq("SELECT stock FROM vg_products WHERE id='oil'")).rows[0].stock,9);
 assert.equal((await lq("SELECT capacity FROM vg_resources WHERE id='villa'")).rows[0].capacity,7);
 assert.equal((await lq("SELECT price_cents FROM vg_services WHERE id='villa'")).rows[0].price_cents,49900);
+assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='caravaca-rice'")).rows[0].price_cents,650);
+assert.equal((await lq("SELECT count(*)::int AS total FROM vg_products")).rows[0].total,33);
 await legacy.close();
 await pg.close();
 console.log('PASS: PostgreSQL schema, seed, login/logout, origin protection, request idempotency, server-side prices, availability, independent destination stock/capacity, tour quotes, retired services, CRM, finance and fail-closed configuration.');

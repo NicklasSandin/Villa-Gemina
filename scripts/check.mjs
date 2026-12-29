@@ -6,6 +6,8 @@ import {photos} from '../data/photos.js';
 import {routeMaps} from '../data/all-routes.js';
 import {rideGuide} from '../data/ride-guide.js';
 import {gastronomy} from '../data/gastronomy.js';
+import {menus,daytime} from '../data/culinary.js';
+import {retailItems,retailFor,productForDestination} from '../data/retail.js';
 import {destinations,destinationIds,destinationLink} from '../data/destinations.js';
 assert.deepEqual(destinationIds,['priego','caravaca']);
 for(const d of Object.values(destinations)){assert.ok(d.places.length>=5);assert.ok(d.rides.length>=2);for(const lang of ['en','es','sv']){assert.ok(d.description[lang]);assert.ok(d.visit[lang]);for(const r of d.rides)assert.ok(r.title[lang]&&r.desc[lang]);}}
@@ -26,11 +28,24 @@ for(const page of ['index.html','priego.html','caravaca.html','project.html','bo
 assert.equal(rates.camp.length,6);assert.equal(rates.bread.length,6);assert.equal(rates.history,undefined);assert.ok(!gallery.some(x=>x[0]==='field-camp'));
 console.log('PASS: area, capital, financial scenarios, translations, quote prices, source PDFs, images and internal links.');
 
-assert.equal(Object.keys(photos).length,24);
+assert.equal(Object.keys(photos).length,38);
 for(const p of Object.values(photos)){assert.ok(p.author&&p.license&&p.source.startsWith('https://commons.wikimedia.org/'));assert.ok((await stat(new URL(p.src,root))).size>1000);}
 for(const id of destinationIds){assert.equal(destinationLink('index.html',id),id+'.html');assert.equal(routeMaps[id].length,6);assert.equal(rideGuide[id].length,6);assert.equal(rideGuide[id].filter(g=>g.kind==='full').length,2);for(const [i,r] of routeMaps[id].entries()){assert.ok(r.distanceKm>20&&r.minutes>20&&r.geometry.length>50);assert.deepEqual(r.points[0],r.points.at(-1));assert.equal(rideGuide[id][i].notes.length,r.points.length-2);assert.ok(photos[rideGuide[id][i].photo]);for(const note of rideGuide[id][i].notes)for(const lang of ['en','es','sv'])assert.ok(note[lang]);if(i>=2){assert.ok(rideGuide[id][i].title&&rideGuide[id][i].desc);assert.equal(r.legs.length,r.points.length-1);}assert.ok(new Set(r.points.slice(0,-1).map(p=>p.lat+','+p.lon)).size===r.points.length-1);}}
 const home=await read('index.html');assert.ok(home.includes('href="priego.html"')&&home.includes('href="caravaca.html"'));assert.ok(!home.includes('id="stay"'));
 for(const id of destinationIds){const page=await read(id+'.html');const expected=['id="stay"','id="food"','id="camp"','id="rides"','id="history"'];assert.deepEqual(expected.map(k=>page.indexOf(k)),expected.map(k=>page.indexOf(k)).sort((a,b)=>a-b));assert.ok(page.includes('id="program"')&&page.includes('id="food-experiences"'));}
 assert.equal(gastronomy.day.length,4);assert.equal(gastronomy.inclusionItems.length,6);assert.equal(gastronomy.visits.length,3);
 for(const x of gastronomy.visits)assert.ok(['dinner','cooking','bread-class'].includes(x.service));
-console.log('PASS: separate destination pages, 24 credited photographs, 12 road routes, visible four-day culinary programme, and sales entry points.');
+console.log('PASS: separate destination pages, 38 credited photographs, 12 road routes, visible four-day culinary programme, and sales entry points.');
+
+const languages=['en','es','sv'];
+assert.equal(retailItems.length,33);
+assert.equal(new Set(retailItems.map(p=>p.id)).size,retailItems.length);
+for(const dest of destinationIds){
+ assert.equal(retailFor(dest).length,25);assert.equal(menus[dest].length,4);
+ const page=await read(dest+'.html');for(const id of ['culinary-menus','medieval-heritage','bakery-assortment','market-assortment'])assert.ok(page.includes('id="'+id+'"'));
+ for(const m of menus[dest]){assert.equal(m.dishes.length,3);for(const lang of languages)assert.ok(m.title[lang]&&m.description[lang]);for(const d of m.dishes){for(const lang of languages)assert.ok(d.description[lang]&&d.allergens[lang]);if(d.photo)assert.ok(photos[d.photo]||/^(main-dishes|starters|desserts):[0-5]$/.test(d.photo),d.photo);}}
+ for(const item of [...daytime.common,...daytime[dest]])for(const lang of languages)assert.ok(item.name[lang]&&item.desc[lang]);
+ for(const p of retailFor(dest)){assert.ok(p.price_cents>0&&p.stock===null);if(p.photo)assert.ok(photos[p.photo],p.photo);for(const lang of languages)assert.ok(p['name_'+lang]&&p.description[lang]);}
+}
+assert.ok(!productForDestination('priego-turrolate','caravaca'));assert.ok(!productForDestination('caravaca-rice','priego'));assert.ok(menus.caravaca.some(m=>m.id==='templar')&&!menus.priego.some(m=>m.id==='templar'));
+console.log('PASS: 8 localized three-course menus, daytime meals, 33 retail SKUs with 25 per destination, historical and culinary photo references.');

@@ -191,5 +191,117 @@ export const photos={
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
     "source": "https://commons.wikimedia.org/wiki/File:Aliter_Ius_in_Avibus_(Poultry_with_Hazelnuts_Sauce),_Apicius,_De_Re_Coquinaria_6,5,2_(23241931753).jpg",
     "title": "Aliter Ius in Avibus (Poultry with Hazelnuts Sauce), Apicius, De Re Coquinaria 6,5,2 (23241931753).jpg"
+  },
+  "dish-salmorejo": {
+    "src": "assets/locations/dish-salmorejo.webp",
+    "author": "Javier Lastras from España/Spain",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Salmorejo_cordobes.jpg",
+    "title": "Salmorejo cordobes.jpg"
+  },
+  "dish-migas": {
+    "src": "assets/locations/dish-migas.webp",
+    "author": "Avicentegil",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Migas_ruleras.JPG",
+    "title": "Migas ruleras.JPG"
+  },
+  "dish-potaje": {
+    "src": "assets/locations/dish-potaje.webp",
+    "author": "Toniher",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Potaje_de_vigilia.jpg",
+    "title": "Potaje de vigilia.jpg"
+  },
+  "dish-lamb": {
+    "src": "assets/locations/dish-lamb.webp",
+    "author": "Valdavia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cocina_Palentina_-_Cordero_Asado_001.JPG",
+    "title": "Cocina Palentina - Cordero Asado 001.JPG"
+  },
+  "dish-rice": {
+    "src": "assets/locations/dish-rice.webp",
+    "author": "Cehegin4u",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Arroz-con-conejo-y-caracoles.jpg",
+    "title": "Arroz-con-conejo-y-caracoles.jpg"
+  },
+  "dish-pestino": {
+    "src": "assets/locations/dish-pestino.webp",
+    "author": "Ismael Olea",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Pesti%C3%B1o.jpg",
+    "title": "Pestiño.jpg"
+  },
+  "dish-alfajor": {
+    "src": "assets/locations/dish-alfajor.webp",
+    "author": "El Pantera",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:AlfajorGrande-Medina.JPG",
+    "title": "AlfajorGrande-Medina.JPG"
+  },
+  "product-quince": {
+    "src": "assets/locations/product-quince.webp",
+    "author": "Asturnut at English Wikipedia )",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dulce_de_membrillo.jpg",
+    "title": "Dulce de membrillo.jpg"
+  },
+  "product-wine": {
+    "src": "assets/locations/product-wine.webp",
+    "author": "Agne27",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Monastrell_from_bullas.jpg",
+    "title": "Monastrell from bullas.jpg"
+  },
+  "product-almonds": {
+    "src": "assets/locations/product-almonds.webp",
+    "author": "Cebes",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Almendras_tostadas_sin_piel.jpg",
+    "title": "Almendras tostadas sin piel.jpg"
+  },
+  "product-honey": {
+    "src": "assets/locations/product-honey.webp",
+    "author": "Alabama Extension",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Small_Honey_Jar_with_Honeycomb.jpg",
+    "title": "Small Honey Jar with Honeycomb.jpg"
+  },
+  "product-mantecados": {
+    "src": "assets/locations/product-mantecados.webp",
+    "author": "Keith Williamson from Bigastro, Spain",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mantecados_-_Keith_Williamson.jpg",
+    "title": "Mantecados - Keith Williamson.jpg"
+  },
+  "product-cheese": {
+    "src": "assets/locations/product-cheese.webp",
+    "author": "Ardo Beltz",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Queso_grazalema.jpg",
+    "title": "Queso grazalema.jpg"
+  },
+  "dish-quince-cheese": {
+    "src": "assets/locations/dish-quince-cheese.webp",
+    "author": "Javier Lastras from España/Spain",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Queso_de_Irati_con_membrillo_y_nueces_-_jlastras.jpg",
+    "title": "Queso de Irati con membrillo y nueces - jlastras.jpg"
   }
 };

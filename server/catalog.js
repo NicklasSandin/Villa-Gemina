@@ -1,3 +1,4 @@
+import {extraProducts} from '../data/retail.js';
 // Initial trial-price catalogue. Inventory and operational availability are not assumed.
 export const services = [
   {id:'villa',name_en:'Villa Gemina · 4 days / 3 nights',name_es:'Villa Gemina · 4 días / 3 noches',name_sv:'Villa Gemina · 4 dagar / 3 nätter',price_cents:47500,unit:'package',resource:'villa',max_guests:10,nights:3},
@@ -31,7 +32,7 @@ export const products = [
  ['panis-legionis','Panis Legionis · spelt and barley','Panis Legionis · espelta y cebada','Panis Legionis · dinkel och korn','Pistrinum',300],
  ['panis-mellitus','Panis Mellitus · fig, honey and walnut','Panis Mellitus · higo, miel y nuez','Panis Mellitus · fikon, honung och valnöt','Pistrinum',500],
  ['panis-artolaganus','Panis Artolaganus · olive oil bread','Panis Artolaganus · pan con aceite','Panis Artolaganus · olivoljebröd','Pistrinum',400],
-].map(([id,name_en,name_es,name_sv,category,price_cents])=>({id,name_en,name_es,name_sv,category,price_cents,stock:null,active:true}));
+].map(([id,name_en,name_es,name_sv,category,price_cents])=>({id,name_en,name_es,name_sv,category,price_cents,stock:null,active:true})).concat(extraProducts);
 
 export const retiredService=id=>id.startsWith('castrum-');
 export const publicServices=services.filter(s=>!retiredService(s.id));
