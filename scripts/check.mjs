@@ -38,14 +38,14 @@ for(const x of gastronomy.visits)assert.ok(['dinner','cooking','bread-class'].in
 console.log('PASS: separate destination pages, 38 credited photographs, 12 road routes, visible four-day culinary programme, and sales entry points.');
 
 const languages=['en','es','sv'];
-assert.equal(retailItems.length,33);
+assert.equal(retailItems.length,65);
 assert.equal(new Set(retailItems.map(p=>p.id)).size,retailItems.length);
 for(const dest of destinationIds){
- assert.equal(retailFor(dest).length,25);assert.equal(menus[dest].length,4);
+ assert.equal(retailFor(dest).length,41);assert.equal(menus[dest].length,4);
  const page=await read(dest+'.html');for(const id of ['culinary-menus','medieval-heritage','bakery-assortment','market-assortment'])assert.ok(page.includes('id="'+id+'"'));
  for(const m of menus[dest]){assert.equal(m.dishes.length,3);for(const lang of languages)assert.ok(m.title[lang]&&m.description[lang]);for(const d of m.dishes){for(const lang of languages)assert.ok(d.description[lang]&&d.allergens[lang]);if(d.photo)assert.ok(photos[d.photo]||/^(main-dishes|starters|desserts):[0-5]$/.test(d.photo),d.photo);}}
  for(const item of [...daytime.common,...daytime[dest]])for(const lang of languages)assert.ok(item.name[lang]&&item.desc[lang]);
  for(const p of retailFor(dest)){assert.ok(p.price_cents>0&&p.stock===null);if(p.photo)assert.ok(photos[p.photo],p.photo);for(const lang of languages)assert.ok(p['name_'+lang]&&p.description[lang]);}
 }
 assert.ok(!productForDestination('priego-turrolate','caravaca'));assert.ok(!productForDestination('caravaca-rice','priego'));assert.ok(menus.caravaca.some(m=>m.id==='templar')&&!menus.priego.some(m=>m.id==='templar'));
-console.log('PASS: 8 localized three-course menus, daytime meals, 33 retail SKUs with 25 per destination, historical and culinary photo references.');
+console.log('PASS: 8 localized three-course menus, daytime meals, 65 retail SKUs with 41 per destination, historical and culinary photo references.');

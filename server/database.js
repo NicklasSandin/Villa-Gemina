@@ -42,6 +42,13 @@ export async function initialize(db){
    for(const p of products)await client.query('INSERT INTO vg_products(id,name_en,name_es,name_sv,category,price_cents,stock,active) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO NOTHING',[p.id,p.name_en,p.name_es,p.name_sv,p.category,p.price_cents,p.stock,p.active]);
    await client.query("INSERT INTO vg_setup(key,value) VALUES('culinary-retail-v3','1')");
   }
+  const v4=await client.query("SELECT value FROM vg_setup WHERE key='eu-shop-v4'");
+  if(!v4.rows.length){
+   await client.query(`INSERT INTO vg_products(id,name_en,name_es,name_sv,category,price_cents,active)
+    SELECT id,name_en,name_es,name_sv,category,price_cents,active FROM jsonb_to_recordset($1::jsonb)
+    AS x(id text,name_en text,name_es text,name_sv text,category text,price_cents int,active boolean) ON CONFLICT(id) DO NOTHING`,[JSON.stringify(products)]);
+   await client.query("INSERT INTO vg_setup(key,value) VALUES('eu-shop-v4','1')");
+  }
   await client.query('COMMIT');
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }

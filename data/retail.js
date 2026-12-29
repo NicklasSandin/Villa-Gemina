@@ -1,4 +1,4 @@
-// Offered for collection by request at the specified destination; not verified stock or suppliers.
+// where controls physical assortment only. Supplier and stock are provisional.
 const l=(en,es,sv)=>({en,es,sv});
 const p=(id,where,category,price_cents,name,description,photo=null)=>({id,where,category,price_cents,name_en:name.en,name_es:name.es,name_sv:name.sv,description,photo,stock:null,active:true});
 const bread=(id,price,name,desc)=>p(id,'both','Pistrinum',price,name,desc,'food-bread');
@@ -34,6 +34,40 @@ export const extraProducts=[
  p('caravaca-almonds','caravaca','Mercatus',750,l('Local-style honey almonds · 200 g','Almendras con miel · 200 g','Honungsmandlar i lokal stil · 200 g'),l('Sweet snack inspired by regional almond and honey traditions.','Aperitivo dulce inspirado en almendras y miel regionales.','Sött snacks inspirerat av traktens mandel- och honungstraditioner.'),'product-almonds'),
  p('caravaca-heritage-box','caravaca','Mercatus',2900,l('Pilgrim heritage gift box','Caja regalo del peregrino','Pilgrimens kulturarvslåda'),l('Planned assortment of regional sweets, almonds and herbs with family-heraldic packaging.','Surtido previsto de dulces, almendras y hierbas con envase heráldico.','Planerad blandning av regionalt godis, mandel och örter i heraldisk förpackning.'))
 ];
+extraProducts.push(
+ p('priego-picudo','priego','Mercatus',1250,l("Picudo olive oil","Aceite de oliva Picudo","Picudoolja"),l('250 ml · Córdoba','250 ml · Córdoba','250 ml · Córdoba')),
+ p('priego-hojiblanca','priego','Mercatus',1150,l("Hojiblanca olive oil","Aceite Hojiblanca","Hojiblancaolivolja"),l('250 ml · Córdoba','250 ml · Córdoba','250 ml · Córdoba')),
+ p('priego-vinegar','priego','Mercatus',790,l("Montilla wine vinegar","Vinagre de vino de Montilla","Vinäger från Montilla"),l('250 ml · Córdoba','250 ml · Córdoba','250 ml · Córdoba')),
+ p('priego-black-olive','priego','Mercatus',550,l("Black olive spread","Paté de aceituna negra","Svart olivkräm"),l('120 g · Córdoba','120 g · Córdoba','120 g · Córdoba')),
+ p('priego-green-olive','priego','Mercatus',490,l("Green olives with fennel","Aceitunas al hinojo","Gröna oliver med fänkål"),l('250 g · Córdoba','250 g · Córdoba','250 g · Córdoba')),
+ p('priego-almond','priego','Mercatus',650,l("Almond polvorones","Polvorones de almendra","Spanska mandelkakor"),l('180 g · Córdoba','180 g · Córdoba','180 g · Córdoba')),
+ p('priego-palillos','priego','Mercatus',480,l("Palillos de leche biscuits","Palillos de leche","Palillos de leche, mjölkkakor"),l('150 g · Córdoba','150 g · Córdoba','150 g · Córdoba')),
+ p('priego-pinonate','priego','Mercatus',620,l("Piñonate with honey","Piñonate con miel","Piñonate med honung"),l('160 g · Córdoba','160 g · Córdoba','160 g · Córdoba')),
+ p('priego-mostachos','priego','Mercatus',590,l("Priego mostachos","Mostachos de Priego","Mostachos från Priego"),l('150 g · Córdoba','150 g · Córdoba','150 g · Córdoba')),
+ p('priego-fig-loaf','priego','Mercatus',720,l("Fig and almond loaf","Pan de higo con almendras","Fikonbröd med mandel"),l('200 g · Córdoba','200 g · Córdoba','200 g · Córdoba')),
+ p('priego-orange','priego','Mercatus',540,l("Bitter orange marmalade","Mermelada de naranja amarga","Pomeransmarmelad"),l('220 g · Córdoba','220 g · Córdoba','220 g · Córdoba')),
+ p('priego-quince-jam','priego','Mercatus',580,l("Quince and cinnamon jam","Mermelada de membrillo y canela","Kvittenmarmelad med kanel"),l('200 g · Córdoba','200 g · Córdoba','200 g · Córdoba')),
+ p('priego-rosemary','priego','Mercatus',850,l("Rosemary honey","Miel de romero","Rosmarinhonung"),l('250 g · Córdoba','250 g · Córdoba','250 g · Córdoba')),
+ p('priego-chickpeas','priego','Mercatus',440,l("Andalusian chickpeas","Garbanzos andaluces","Andalusiska kikärter"),l('500 g · Córdoba','500 g · Córdoba','500 g · Córdoba')),
+ p('priego-lomo','priego','Mercatus',940,l("Cured pork loin","Lomo embuchado","Lufttorkad fläskytterfilé"),l('100 g · Córdoba','100 g · Córdoba','100 g · Córdoba')),
+ p('priego-sheep','priego','Mercatus',1020,l("Mature sheep cheese","Queso curado de oveja","Lagrad fårost"),l('200 g · Córdoba','200 g · Córdoba','200 g · Córdoba')),
+ p('caravaca-paprika','caravaca','Mercatus',390,l("Sweet Murcian paprika","Pimentón dulce murciano","Sött paprikapulver från Murcia"),l('70 g · Murcia','70 g · Murcia','70 g · Murcia')),
+ p('caravaca-nora','caravaca','Mercatus',460,l("Dried ñora peppers","Ñoras secas","Torkad ñorapaprika"),l('50 g · Murcia','50 g · Murcia','50 g · Murcia')),
+ p('caravaca-nora-paste','caravaca','Mercatus',540,l("Ñora pepper paste","Carne de ñora","Kräm av ñorapaprika"),l('120 g · Murcia','120 g · Murcia','120 g · Murcia')),
+ p('caravaca-bomba','caravaca','Mercatus',690,l("Bomba rice","Arroz bomba","Bombaris"),l('500 g · Murcia','500 g · Murcia','500 g · Murcia')),
+ p('caravaca-peach','caravaca','Mercatus',680,l("Peaches in syrup","Melocotón en almíbar","Persikor i sockerlag"),l('400 g · Murcia','400 g · Murcia','400 g · Murcia')),
+ p('caravaca-apricot','caravaca','Mercatus',550,l("Apricot jam","Mermelada de albaricoque","Aprikosmarmelad"),l('220 g · Murcia','220 g · Murcia','220 g · Murcia')),
+ p('caravaca-lemon','caravaca','Mercatus',520,l("Lemon marmalade","Mermelada de limón","Citronmarmelad"),l('200 g · Murcia','200 g · Murcia','200 g · Murcia')),
+ p('caravaca-capers','caravaca','Mercatus',450,l("Capers in brine","Alcaparras en salmuera","Kapris i lag"),l('100 g · Murcia','100 g · Murcia','100 g · Murcia')),
+ p('caravaca-caperberries','caravaca','Mercatus',490,l("Pickled caper berries","Alcaparrones encurtidos","Inlagd kaprisfrukt"),l('180 g · Murcia','180 g · Murcia','180 g · Murcia')),
+ p('caravaca-artichokes','caravaca','Mercatus',790,l("Artichoke hearts","Corazones de alcachofa","Kronärtskockshjärtan"),l('250 g · Murcia','250 g · Murcia','250 g · Murcia')),
+ p('caravaca-peppers','caravaca','Mercatus',590,l("Roasted red peppers","Pimientos asados","Rostad röd paprika"),l('240 g · Murcia','240 g · Murcia','240 g · Murcia')),
+ p('caravaca-tomato','caravaca','Mercatus',520,l("Murcian tomato sauce","Tomate frito murciano","Murcisk tomatsås"),l('300 g · Murcia','300 g · Murcia','300 g · Murcia')),
+ p('caravaca-pisto','caravaca','Mercatus',650,l("Murcian vegetable stew","Pisto murciano","Murcisk grönsaksröra"),l('300 g · Murcia','300 g · Murcia','300 g · Murcia')),
+ p('caravaca-wine-cheese','caravaca','Mercatus',1090,l("Wine-rind goat cheese","Queso de cabra al vino","Getost med vinskorpa"),l('200 g · Murcia','200 g · Murcia','200 g · Murcia')),
+ p('caravaca-thyme','caravaca','Mercatus',840,l("Thyme honey","Miel de tomillo","Timjanhonung"),l('250 g · Murcia','250 g · Murcia','250 g · Murcia')),
+ p('caravaca-anise','caravaca','Mercatus',490,l("Anise rings","Rollos de anís","Anisringar"),l('180 g · Murcia','180 g · Murcia','180 g · Murcia')),
+);
 const basic=[
  p('oil','both','Mercatus',1500,l('Extra virgin olive oil · 500 ml','Aceite de oliva virgen extra · 500 ml','Extra jungfruolivolja · 500 ml'),l('Regional oil; producer to be confirmed.','Aceite regional; productor a confirmar.','Regional olja; producent ska bekräftas.'),'food-olives'),
  p('cheese','both','Mercatus',800,l('Regional cheese · 250 g','Queso regional · 250 g','Regional ost · 250 g'),l('Selection varies by location.','Selección según destino.','Sortiment varierar efter plats.'),'product-cheese'),
@@ -45,3 +79,5 @@ export const retailItems=[...basic,...sharedBread,...extraProducts];
 export const retailById=Object.fromEntries(retailItems.map(p=>[p.id,p]));
 export const productForDestination=(id,destination)=>!retailById[id]||retailById[id].where==='both'||retailById[id].where===destination;
 export const retailFor=destination=>retailItems.filter(p=>productForDestination(p.id,destination));
+
+export const euCountries='AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ');

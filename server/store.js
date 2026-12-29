@@ -1,4 +1,4 @@
-import {productForDestination} from '../data/retail.js';
+import {productForDestination,euCountries} from '../data/retail.js';
 import {randomBytes} from 'node:crypto';
 import {transaction} from './database.js';
 import {HttpError,bad,text,integer,email,uuid,slug,day,futureDay,contact,bookingQuote,capacityAvailable,allowedTransition,newId,destination} from './validation.js';
@@ -16,11 +16,11 @@ async function customer(c,contact){
  ON CONFLICT(email) DO UPDATE SET updated_at=now() RETURNING id`,[newId(),contact.email,contact.name,contact.phone,contact.language]);
 }
 export async function getCatalog(db,location='priego'){
- const dest=destination(location);const stockColumn=dest==='caravaca'?'stock_caravaca':'stock';
+ const dest=destination(location);
  return {
   destination:dest,
   services:await rows(db,"SELECT id,name_en,name_es,name_sv,price_cents,unit,max_guests,nights FROM vg_services WHERE active=true AND id NOT LIKE 'castrum-%' ORDER BY id"),
-  products:(await rows(db,`SELECT id,name_en,name_es,name_sv,category,price_cents,${stockColumn} AS stock,active FROM vg_products WHERE active=true ORDER BY category,id`)).filter(p=>productForDestination(p.id,dest))
+  products:await rows(db,`SELECT id,name_en,name_es,name_sv,category,price_cents,stock+stock_caravaca AS stock,active FROM vg_products WHERE active=true ORDER BY category,id`)
  };
 }
 export async function createBooking(db,body){
@@ -41,22 +41,31 @@ export async function createBooking(db,body){
  });
 }
 export async function createOrder(db,body){
- const person=contact(body);const key=uuid(body.request_key,'Request key');const pickup=body.pickup_date?futureDay(body.pickup_date):null;const dest=destination(body.destination);const stockColumn=dest==='caravaca'?'stock_caravaca':'stock';
- if(!Array.isArray(body.items)||body.items.length<1||body.items.length>20)bad('Choose one or more products.');
+ const person=contact(body);const key=uuid(body.request_key,'Request key');const method=body.fulfillment_method??'pickup';
+ if(!['shipping','pickup'].includes(method))bad('Invalid delivery method.');
+ let delivery=null;
+ if(method==='shipping'){
+  const country=body.shipping_country;
+  const postcode=text(body.shipping_postcode,'Postal code',{min:country==='IE'?0:1,max:12});
+  if(!euCountries.includes(country)||!(country==='IE'&&!postcode)&&!(country==='SE'?/^[0-9]{3} ?[0-9]{2}$/:country==='ES'?/^(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3}$/:/^[a-z0-9][a-z0-9 -]{0,11}$/i).test(postcode))bad('Check delivery country and postal code.');
+  delivery={country,postcode,address:text(body.shipping_address,'Address',{min:3,max:200}),city:text(body.shipping_city,'City',{min:2,max:100})};
+ }
+ const pickup=!delivery&&body.pickup_date?futureDay(body.pickup_date):null;const dest=destination(body.destination);const stockColumn=dest==='caravaca'?'stock_caravaca':'stock';
+ if(!Array.isArray(body.items)||body.items.length<1||body.items.length>100)bad('Choose one or more products.');
  const desired=new Map();for(const line of body.items){const id=slug(line.product_id,'Product');const qty=integer(line.quantity,'Quantity',1,20);if(desired.has(id))bad('Duplicate product.');desired.set(id,qty);}
  if([...desired.values()].reduce((a,b)=>a+b,0)>100)bad('Order quantity is too large.');
  return transaction(db,async c=>{
   const existing=await one(c,'SELECT ref,status,contact_email,total_cents,destination FROM vg_orders WHERE request_key=$1',[key]);
   if(existing){if(existing.contact_email!==person.email||existing.destination!==dest)conflict('Request identifier already used.');return {ref:existing.ref,status:existing.status,total_cents:existing.total_cents};}
   const available=await rows(c,'SELECT * FROM vg_products WHERE id=ANY($1::text[]) AND active=true ORDER BY id',[[...desired.keys()]]);
-  if(available.length!==desired.size||available.some(p=>!productForDestination(p.id,dest)))bad('A selected product is not available at this destination.');
+  if(available.length!==desired.size||!delivery&&available.some(p=>!productForDestination(p.id,dest)))bad('A selected product is not available at this destination.');
   // A request never charges money or reserves stock. Stock is checked again at confirmation.
-  let total=0;for(const p of available){const qty=desired.get(p.id);if(p[stockColumn]!=null&&qty>p[stockColumn])conflict('Requested quantity is currently unavailable.');total+=p.price_cents*qty;}
+  let total=0;for(const p of available){const qty=desired.get(p.id);const availableQty=delivery?(p.stock==null||p.stock_caravaca==null?null:p.stock+p.stock_caravaca):p[stockColumn];if(availableQty!=null&&qty>availableQty)conflict('Requested quantity is currently unavailable.');total+=p.price_cents*qty;}
   if(total>10000000)bad('Order total is too large.');
   const cus=await customer(c,person);const id=newId();
-  const added=await one(c,`INSERT INTO vg_orders(id,request_key,ref,customer_id,contact_name,contact_email,contact_phone,total_cents,pickup_date,note,destination)
-   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(request_key) DO NOTHING RETURNING ref,status,total_cents`,
-   [id,key,ref('VG-O'),cus.id,person.name,person.email,person.phone,total,pickup,person.note,dest]);
+  const added=await one(c,`INSERT INTO vg_orders(id,request_key,ref,customer_id,contact_name,contact_email,contact_phone,total_cents,pickup_date,note,destination,delivery)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT(request_key) DO NOTHING RETURNING ref,status,total_cents`,
+   [id,key,ref('VG-O'),cus.id,person.name,person.email,person.phone,total,pickup,person.note,dest,delivery]);
   if(!added){const duplicate=await one(c,'SELECT ref,status,total_cents,contact_email,destination FROM vg_orders WHERE request_key=$1',[key]);if(!duplicate||duplicate.contact_email!==person.email||duplicate.destination!==dest)conflict('Request identifier already used.');return {ref:duplicate.ref,status:duplicate.status,total_cents:duplicate.total_cents};}
   for(const p of available)await c.query('INSERT INTO vg_order_items(order_id,product_id,product_name,quantity,price_cents) VALUES($1,$2,$3,$4,$5)',[id,p.id,p.name_en,desired.get(p.id),p.price_cents]);
   return added;
@@ -82,18 +91,47 @@ export async function quoteBooking(db,body){
  const id=uuid(body.id),total=integer(body.total_cents,'Agreed tour price',1,100000000);
  return transaction(db,async c=>{const b=await one(c,'SELECT * FROM vg_bookings WHERE id=$1 FOR UPDATE',[id]);if(!b)missing();if(b.service_id!=='motor-tour'||b.status!=='pending')conflict('Only pending motorcycle tours can be quoted.');await c.query('UPDATE vg_bookings SET total_cents=$2,price_cents=$3,updated_at=now() WHERE id=$1',[id,total,Math.round(total/b.guests)]);await audit(c,'booking:quote',id);return {ok:true};});
 }
+export async function quoteShipping(db,body){
+ const id=uuid(body.id),cost=integer(body.shipping_cents,'Shipping',0,1000000);
+ return transaction(db,async c=>{
+  const result=await c.query("UPDATE vg_orders SET shipping_cents=$2,updated_at=now() WHERE id=$1 AND delivery IS NOT NULL AND status='pending'",[id,cost]);
+  if(!result.rowCount)conflict('Only pending shipments can be quoted.');
+  await audit(c,'order:shipping',id);return {ok:true};
+ });
+}
 export async function setOrderStatus(db,body){
  const id=uuid(body.id),status=text(body.status,'Status',{min:1,max:20});
  return transaction(db,async c=>{
   const order=await one(c,'SELECT * FROM vg_orders WHERE id=$1 FOR UPDATE',[id]);if(!order)missing();
   if(!allowedTransition('order',order.status,status))conflict('This status change is not permitted.');
-  const stockColumn=order.destination==='caravaca'?'stock_caravaca':'stock';
-  const lines=await rows(c,'SELECT product_id,quantity FROM vg_order_items WHERE order_id=$1 ORDER BY product_id',[id]);
   if(status==='confirmed'||(status==='cancelled'&&order.status==='confirmed')){
-   const catalog=await rows(c,`SELECT id,${stockColumn} AS stock,active FROM vg_products WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE`,[lines.map(l=>l.product_id)]);
-   for(const l of lines){const p=catalog.find(x=>x.id===l.product_id);if(!p||p.stock===null)conflict('Set an actual stock quantity for each product before confirming or cancelling.');
-    if(status==='confirmed'&&(!p.active||p.stock<l.quantity))conflict('Insufficient stock for '+l.product_id+'.');}
-   for(const l of lines)await c.query(`UPDATE vg_products SET ${stockColumn}=${stockColumn}+$2,updated_at=now() WHERE id=$1`,[l.product_id,status==='confirmed'?-l.quantity:l.quantity]);
+   if(status==='confirmed'&&order.delivery&&order.shipping_cents==null)conflict('Ange överenskommen frakt före bekräftelse.');
+   const lines=await rows(c,'SELECT product_id,quantity FROM vg_order_items WHERE order_id=$1 ORDER BY product_id',[id]);
+   const catalog=await rows(c,'SELECT id,stock AS priego,stock_caravaca AS caravaca,active FROM vg_products WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE',[lines.map(l=>l.product_id)]);
+   const allocations=[];
+   if(status==='confirmed'){
+    const sites=order.delivery?['priego','caravaca']:[order.destination];
+    const single=sites.find(site=>lines.every((line,i)=>catalog[i][site]>=line.quantity));
+    for(const [i,line] of lines.entries()){
+     const product=catalog[i];let needed=line.quantity;
+     if(!product.active)conflict('Inactive product: '+product.id);
+     for(const site of single?[single]:sites){
+      const quantity=Math.min(needed,product[site]??0);
+      if(quantity)allocations.push({site,quantity,product_id:product.id});
+      needed-=quantity;
+     }
+     if(needed)conflict('Insufficient verified stock for '+product.id);
+    }
+    await c.query('UPDATE vg_orders SET allocations=$2 WHERE id=$1',[id,JSON.stringify(allocations)]);
+   }else{
+    // Legacy confirmed pickups predate allocation records.
+    allocations.push(...(order.allocations??lines.map(line=>({...line,site:order.destination}))));
+   }
+   for(const a of allocations){
+    const col=a.site==='priego'?'stock':'stock_caravaca';
+    const result=await c.query(`UPDATE vg_products SET ${col}=${col}+$2,updated_at=now() WHERE id=$1 AND ${col} IS NOT NULL`,[a.product_id,status==='confirmed'?-a.quantity:a.quantity]);
+    if(!result.rowCount)conflict('Verify inventory before changing this order.');
+   }
   }
   await c.query('UPDATE vg_orders SET status=$2,updated_at=now() WHERE id=$1',[id,status]);await audit(c,'order:'+status,id);return {ok:true};
  });
@@ -150,7 +188,7 @@ export async function adminData(db){
     (SELECT count(*)::int FROM vg_bookings WHERE status='pending') AS pending_bookings,
     (SELECT count(*)::int FROM vg_orders WHERE status='pending') AS pending_orders,
     (SELECT COALESCE(sum(total_cents),0)::text FROM vg_bookings WHERE status='confirmed') AS confirmed_bookings_cents,
-    (SELECT COALESCE(sum(total_cents),0)::text FROM vg_orders WHERE status='confirmed') AS confirmed_orders_cents`)
+    (SELECT COALESCE(sum(total_cents+COALESCE(shipping_cents,0)),0)::text FROM vg_orders WHERE status='confirmed') AS confirmed_orders_cents`)
  ]);
  return {customers,bookings,orders,products,services,resources,finance,auditLog,summary,financeCategories,project};
 }

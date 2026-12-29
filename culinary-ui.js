@@ -60,7 +60,7 @@ export function renderCulinary(destination,lang){
    const figure=culinaryPhoto(p.photo,lang,name);if(figure)card.append(figure);
    const details=el('div','retail-preview-copy');if(p.where!=='both')details.append(el('span','product-region',c(t.local)));details.append(el('h4','',name),el('p','',c(p.description)),el('strong','retail-preview-price',money(p.price_cents,lang)),link(c(t.shopCTA),destinationLink('shop.html',destination)+'&product='+encodeURIComponent(p.id),'text-link'));card.append(details);productGrid.append(card);
   }
-  node.append(productGrid,el('p','fine',c(t.shopNote)),link(c(t.shopCTA),destinationLink('shop.html',destination)+'&category='+category,'btn dark'));
+  node.append(productGrid,el('p','fine',c(t.shopNote)),link(c(t.shopCTA),destinationLink('shop.html',destination)+(category==='Pistrinum'?'&category=Pistrinum':''),'btn dark'));
   if(category==='Mercatus'){
    const sourcing=el('div','sourcing-panel');sourcing.append(el('h4','',c({en:'Local sourcing shortlist',es:'Posibles zonas proveedoras',sv:'Områden för lokala inköp'})));
    for(const [location,description,url] of regional[destination].sourcing){const item=el('div','sourcing-item');item.append(el('h5','',location),el('p','',c(description)),external(c(t.source),url));if(location.includes('Bullas')){const ph=culinaryPhoto('product-wine',lang,'Bullas');if(ph)item.append(ph);}sourcing.append(item);}node.append(sourcing);

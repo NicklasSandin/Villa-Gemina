@@ -22,7 +22,7 @@ async function call(action,body,expected=200,{origin='https://villa.test',auth=t
  const json=await result.json();assert.equal(result.status,expected,action+': '+JSON.stringify(json));if(result.headers.has('set-cookie'))cookie=result.headers.get('set-cookie').split(';')[0];return json;
 }
 const health=await call('health');assert.equal(health.ready,true);assert.equal(health.adminConfigured,true);
-const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(catalogue.services.length,11);assert.ok(!catalogue.services.some(s=>s.id.startsWith('castrum-')));assert.ok(catalogue.services.some(s=>s.id==='motor-tour'));assert.equal(catalogue.products.length,25);assert.equal(catalogue.ready,true);
+const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(catalogue.services.length,11);assert.ok(!catalogue.services.some(s=>s.id.startsWith('castrum-')));assert.ok(catalogue.services.some(s=>s.id==='motor-tour'));assert.equal(catalogue.products.length,65);assert.equal(catalogue.ready,true);
 await call('admin',undefined,401);await call('login',{email,password:'incorrect'},401);
 await call('login',{email,password},403,{origin:'https://other.test'});
 await call('login',{email,password});assert.match(cookie,/^__Host-vg_session=/);assert.equal((await call('session')).email,email);
@@ -79,7 +79,7 @@ info=await call('admin');const corder=info.orders.find(x=>x.ref===co.ref);
 assert.equal(corder.destination,'caravaca');await call('order-status',{id:corder.id,status:'confirmed'});
 info=await call('admin');const inv=info.products.find(x=>x.id==='oil');assert.equal(inv.stock,3);assert.equal(inv.stock_caravaca,3);
 await call('order-status',{id:corder.id,status:'cancelled'});
-assert.equal((await call('catalog&destination=caravaca')).products.find(x=>x.id==='oil').stock,5);
+assert.equal((await call('catalog&destination=caravaca')).products.find(x=>x.id==='oil').stock,8);
 await call('finance-add',{destination:'caravaca',entry_date:from,description:'Caravaca budget',category:'Rent',direction:'expense',kind:'planned',amount_cents:12345});
 assert.equal((await call('admin')).finance[0].destination,'caravaca');
 await initialize(db);
@@ -87,8 +87,8 @@ assert.equal((await call('admin')).products.find(x=>x.id==='oil').stock_caravaca
 
 // Destination-specific products use the persistent catalogue and existing admin workflow.
 const c2=await call('catalog&destination=caravaca',undefined,200,{auth:false});
-assert.equal(c2.products.length,25);assert.ok(c2.products.some(p=>p.id==='caravaca-rice'));assert.ok(!c2.products.some(p=>p.id==='priego-turrolate'));
-assert.ok(catalogue.products.some(p=>p.id==='priego-turrolate'));assert.ok(!catalogue.products.some(p=>p.id==='caravaca-rice'));
+assert.equal(c2.products.length,65);assert.ok(c2.products.some(p=>p.id==='caravaca-rice'));assert.ok(c2.products.some(p=>p.id==='priego-turrolate'));
+assert.ok(catalogue.products.some(p=>p.id==='priego-turrolate'));assert.ok(catalogue.products.some(p=>p.id==='caravaca-rice'));
 const newSku={...contact,request_key:randomUUID(),destination:'caravaca',items:[{product_id:'caravaca-rice',quantity:2}]};
 await call('order',{...newSku,destination:'priego'},400,{ip:'retail-new'});
 const localOrder=await call('order',newSku,201,{ip:'retail-new'});assert.equal(localOrder.total_cents,1300);
@@ -96,6 +96,20 @@ const adminLocal=await call('admin');const rice=adminLocal.products.find(p=>p.id
 const orderLocal=adminLocal.orders.find(o=>o.ref===localOrder.ref);
 await call('order-status',{id:orderLocal.id,status:'confirmed'},409);await call('product-save',{...rice,stock_caravaca:4,stock:0});await call('order-status',{id:orderLocal.id,status:'confirmed'});
 assert.equal((await call('catalog&destination=caravaca')).products.find(p=>p.id==='caravaca-rice').stock,2);
+const ship={...newSku,destination:'priego',fulfillment_method:'shipping',shipping_country:'SE',shipping_address:'Testgatan 1',shipping_city:'Stockholm',shipping_postcode:'111 22',items:[...newSku.items,{product_id:'oil',quantity:6}],request_key:randomUUID()};
+await call('order',{...ship,shipping_country:'US'},400,{ip:'eu'});
+await call('order',{...ship,shipping_address:''},400,{ip:'eu'});
+const sw=await call('order',ship,201,{ip:'eu'});
+const so=(await call('admin')).orders.find(x=>x.ref===sw.ref);
+assert.equal(so.delivery.city,'Stockholm');
+await call('order-status',{id:so.id,status:'confirmed'},409);
+await call('shipping-quote',{id:so.id,shipping_cents:1200});
+await call('order-status',{id:so.id,status:'confirmed'});
+assert.equal((await call('admin')).orders.find(x=>x.id===so.id).allocations.length,3);
+await call('order-status',{id:so.id,status:'cancelled'});
+const restored=(await call('admin')).products.find(x=>x.id==='oil');
+assert.deepEqual([restored.stock,restored.stock_caravaca],[3,5]);
+await call('order',{...ship,request_key:randomUUID(),destination:'caravaca',shipping_country:'ES',shipping_postcode:'28001',shipping_city:'Madrid',items:[{product_id:'priego-picudo',quantity:1}]},201,{ip:'eu'});
 await call('logout',{});await call('admin',undefined,401);
 const unavailable=makeHandler({configured:()=>false,env});
 assert.equal((await unavailable(new Request('https://villa.test/api/gemina?action=booking',{method:'POST',headers:{origin:'https://villa.test','content-type':'application/json'},body:JSON.stringify(b)}))).status,503);
@@ -106,7 +120,7 @@ assert.equal((await noAdmin(new Request('https://villa.test/api/gemina?action=bo
 const legacy=new PGlite();
 const lq=async(sql,args=[])=>{const r=await legacy.query(sql,args);return {...r,rowCount:r.affectedRows??r.rows.length};};
 const ldb={query:lq,connect:async()=>({query:lq,release(){}})};
-for(const sql of schema.slice(0,-4))await lq(sql);
+for(const sql of schema.slice(0,schema.findIndex(sql=>sql.startsWith("ALTER TABLE"))))await lq(sql);
 await lq("INSERT INTO vg_setup(key,value) VALUES('catalog-v1','1')");
 await lq("INSERT INTO vg_resources(id,name,capacity) VALUES('villa','Existing resource',7)");
 await lq("INSERT INTO vg_services(id,name_en,name_es,name_sv,price_cents,unit,resource,max_guests,nights) VALUES('villa','Existing villa','Villa','Villa',49900,'package','villa',10,3)");
@@ -120,7 +134,7 @@ assert.equal((await lq("SELECT stock FROM vg_products WHERE id='oil'")).rows[0].
 assert.equal((await lq("SELECT capacity FROM vg_resources WHERE id='villa'")).rows[0].capacity,7);
 assert.equal((await lq("SELECT price_cents FROM vg_services WHERE id='villa'")).rows[0].price_cents,49900);
 assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='caravaca-rice'")).rows[0].price_cents,650);
-assert.equal((await lq("SELECT count(*)::int AS total FROM vg_products")).rows[0].total,33);
+assert.equal((await lq("SELECT count(*)::int AS total FROM vg_products")).rows[0].total,65);
 await legacy.close();
 await pg.close();
 console.log('PASS: PostgreSQL schema, seed, login/logout, origin protection, request idempotency, server-side prices, availability, independent destination stock/capacity, tour quotes, retired services, CRM, finance and fail-closed configuration.');

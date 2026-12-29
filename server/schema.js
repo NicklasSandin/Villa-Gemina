@@ -62,4 +62,7 @@ export const schema = [
 `ALTER TABLE vg_orders ADD COLUMN IF NOT EXISTS destination text NOT NULL DEFAULT 'priego' CHECK(destination IN ('priego','caravaca'))`,
 `ALTER TABLE vg_products ADD COLUMN IF NOT EXISTS stock_caravaca integer CHECK(stock_caravaca IS NULL OR stock_caravaca >= 0)`,
 `ALTER TABLE vg_finance ADD COLUMN IF NOT EXISTS destination text NOT NULL DEFAULT 'priego' CHECK(destination IN ('priego','caravaca','shared'))`,
+`ALTER TABLE vg_orders ADD COLUMN IF NOT EXISTS delivery jsonb,
+ ADD COLUMN IF NOT EXISTS shipping_cents integer CHECK(shipping_cents>=0),
+ ADD COLUMN IF NOT EXISTS allocations jsonb`,
 ];
