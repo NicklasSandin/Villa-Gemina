@@ -16,7 +16,8 @@ await initialize(db);
 await initialize(db); // idempotent schema/catalog setup
 const email='test@example.invalid', password='test-only-not-a-real-password-2026';
 const env={ADMIN_EMAIL:email,ADMIN_PASSWORD:password,APP_SECRET:'test-only-secret-not-for-production'};
-const handler=makeHandler({getDb:async()=>db,configured:()=>true,env});
+let transport=()=>{throw Error('unexpected mail')};
+const handler=makeHandler({getDb:async()=>db,configured:()=>true,env,transport:(...args)=>transport(...args)});
 let cookie='';
 async function call(action,body,expected=200,{origin='https://villa.test',auth=true,ip='test-a'}={}){
  const headers={'x-forwarded-for':ip};if(auth&&cookie)headers.cookie=cookie;if(body!==undefined){headers.origin=origin;headers['content-type']='application/json';}
@@ -82,13 +83,85 @@ for(const p of review){
 }
 assert.equal(review.filter(p=>procurement.sourcing.entries[p.id].estimate.round===3).length,12);
 assert.equal(review.filter(p=>p.price_cents<=procurement.sourcing.entries[p.id].estimate.market).length,2);
+// No network calls. Exercise the handler boundary and the real database.
+await call('rfq',undefined,401,{auth:false});
+const board=await call('rfq');
+assert.equal(board.vendors.length,39);
+assert.equal(new Set(board.vendors.map(v=>v.address)).size,39);
+assert.equal(board.vendors.flatMap(v=>v.items).length,80);
+for(const v of board.vendors)assert.ok(v.address.includes('@')&&!v.letter.includes('undefined')&&!v.letter.includes('35%'));
+const vendor=board.vendors.find(v=>v.name==='Lucentina');
+const draft={vendor:vendor.name,id:randomUUID(),to:vendor.address,seq:1,confirm:true};
+const prior=await call('rfq-send',draft,400);
+await call('rfq-send',draft,401,{auth:false});
+await call('rfq-send',draft,403,{origin:'https://other.test'});
+const fake=[];
+env.RESEND_API_KEY='re_fake_for_tests';env.RFQ_FROM='test@example.invalid';
+const sendMock=async(url,opts)=>{
+ assert.equal(url,'https://api.resend.com/emails');
+ const msg=JSON.parse(opts.body);
+ fake.push(msg);
+ return msg.to[0]==='fail@example.invalid'?new Response('',{status:403}):Response.json({id:'test-id'});
+};
+transport=sendMock;
+await call('rfq-send',{...draft,confirm:false},400);
+await call('rfq-send',{...draft,to:'x@y.net,other'},400);
+await call('rfq-send',draft);
+await call('rfq-send',draft);
+assert.equal(fake.length,1);
+const [rid,token]=fake[0].text.split('#').at(-1).split('.');
+assert.equal(rid,draft.id);
+const view={id:rid,token,view:true},guest={auth:false,ip:'vendor'};
+const publicView=await call('rfq-response',view,200,guest);
+assert.deepEqual(Object.keys(publicView).sort(),['items','vendor']);
+await call('rfq-response',{...view,token:'x'},403,guest);
+const line={id:vendor.items[0].id,net:3000,units:12,format:'250 ml'};
+await call('rfq-response',{id:rid,token,lines:[{...line,id:'oil'}]},400,guest);
+await call('rfq-response',{id:rid,token,lines:[line],notes:'30 días'},200,guest);
+await call('rfq-response',view,409,guest);
+await call('rfq-send',{...draft,seq:2},409);
+const before=(await call('admin')).products.find(x=>x.id===line.id);
+assert.equal(before.price_cents,664);
+const approved={rfq:rid,id:line.id,supplier:vendor.name,contact:draft.to,units:12,add:0,extra_cents:40,cost_cents:250,vat_bp:400,stage:'quoted',previous:664,version:null,acceptFloor:464,notes:'Test'};
+await call('purchase-save',{...approved,cost_cents:249},409);
+await call('purchase-save',approved);
+await call('purchase-save',approved,409);
+assert.equal((await call('catalog',undefined,200,guest)).products.find(x=>x.id===line.id).price_cents,464);
+await call('rfq-close',{id:rid});
+const again={...draft,id:randomUUID(),to:'fail@example.invalid'};
+await call('rfq-send',again,502);
+await call('rfq-close',{id:again.id});
+const follow={...draft,id:randomUUID()};
+await call('rfq-send',follow);
+await query("UPDATE vg_rfq_mail SET started=now()-interval '8 days' WHERE request_id=$1",[follow.id]);
+await call('rfq-send',{...follow,seq:2});
+assert.match(fake.at(-1).subject,/Seguimiento/);
+await call('rfq-record',{id:follow.id,lines:[],notes:'Avstår'});
+await call('rfq-close',{id:follow.id});
+assert.equal(JSON.stringify(await call('rfq')).includes('re_fake_for_tests'),false);
+delete env.RESEND_API_KEY;delete env.RFQ_FROM;
+const mark=fake.length;
+for(const v of board.vendors){
+ const item={id:randomUUID(),vendor:v.name,to:v.address,seq:1,confirm:true,from:'test@example.invalid',key:'re_temporary_test'};
+ if(v.via)await call('rfq-send',item,400);
+ await call('rfq-send',{...item,via:v.via});
+ const msg=fake.at(-1);
+ assert.deepEqual(msg.to,[v.address]);
+ assert.ok(v.items.every(i=>msg.text.includes(i.label)));
+}
+assert.equal(new Set(fake.slice(mark).map(m=>m.text.split('#').at(-1))).size,39);
+const expired=fake.at(-1).text.split('#').at(-1).split('.');
+await query("UPDATE vg_rfq SET expires_at=now()-interval '1 day' WHERE id=$1",[expired[0]]);
+await call('rfq-response',{id:expired[0],token:expired[1],view:true},409,guest);
+console.log('PASS: 39 RFQ contacts, private links, isolation, duplicate send/response, reminders, manual response and approved repricing.');
+
 const quote={id:'oil',supplier:'Test supplier',contact:'test@example.invalid',cost_cents:450,extra_cents:50,vat_bp:1000,stage:'quoted',notes:'test'};
 const override=calculatePurchase({price_cents:1100},quote,procurement.sourcing.entries.oil.estimate);assert.ok(!override.estimated);assert.equal(Math.round(override.profit),500);
 await call('purchase-save',quote,401,{auth:false});
 await call('purchase-save',{...quote,cost_cents:null},400);
 await call('purchase-save',{...quote,cost_cents:-1},400);
 await call('purchase-save',quote);
-assert.equal((await call('admin')).purchases[0].cost_cents,450);
+assert.equal((await call('admin')).purchases.find(x=>x.product_id==='oil').cost_cents,450);
 assert.ok(!JSON.stringify(await call('catalog',undefined,200,{auth:false})).includes('Test supplier'));
 const contact={name:'Test Guest',email:'guest@example.invalid',phone:'',language:'en',note:'test only',consent:true};
 const b={...contact,service_id:'villa',start_date:from,guests:8,request_key:randomUUID()};
@@ -183,7 +256,7 @@ assert.deepEqual([restored.stock,restored.stock_caravaca],[3,5]);
 await call('order',{...ship,request_key:randomUUID(),destination:'caravaca',shipping_country:'ES',shipping_postcode:'28001',shipping_city:'Madrid',items:[{product_id:'priego-picudo',quantity:1}]},201,{ip:'eu'});
 const expensive={...quote,cost_cents:800};
 await call('purchase-save',expensive,400);
-assert.equal((await call('admin')).purchases[0].cost_cents,450);
+assert.equal((await call('admin')).purchases.find(x=>x.product_id==='oil').cost_cents,450);
 await call('purchase-save',{...expensive,acceptFloor:1439});
 assert.equal((await call('catalog')).products.find(p=>p.id==='oil').price_cents,1439);
 await call('product-save',{...oil,price_cents:1438},400);

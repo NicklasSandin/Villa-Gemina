@@ -72,3 +72,13 @@ The margin35-v2 migration applies the updated catalogue once under the setup tra
 
 ### Municipal meetings
 Open admin.html#project and sign in. Share only the Spanish presentation or handout window. Notes and next steps are saved in Neon and never passed to the presentation renderer. Close meeting tabs after use. The source repository is public. Only non-confidential editorial text, institutional switchboards and public links belong in source control. Legacy PDF originals were already in Git. Do not send them as current proposals. Serve the static public/ output and authenticated API only.
+
+### Offertcenter
+
+In Administration → Offertcenter, review the Spanish messages and individual recipients before sending. Select visible new contacts or one supplier. The reseller for Aceitunas Lanzas requires separate selection. Check the directory addresses before use. Sending runs sequentially from the open page and stops at the first error. Refresh before resuming. Accepted means queued by Resend. Check delivery or bounces in Resend.
+
+Set RESEND_API_KEY (sending permission) and RFQ_FROM (plain mailbox on a verified domain) in the Vercel production environment and redeploy, or supply them for a single dispatch in the portal. Do not commit keys. RFQ_REPLY_TO defaults to ADMIN_EMAIL. RFQ_ORIGIN defaults to https://villa-gemina.vercel.app and must be the public HTTPS origin without a trailing slash. Use a stable private APP_SECRET. Changing the signing secret invalidates outstanding links. Keep preview environments on their own database, sender and origin.
+
+Each request has a private 30-day link. The first form submission records a response. Record phone or mailbox replies manually. After seven days unanswered requests appear under Följ upp. Reminders use the original expiry. Close a request to revoke access or start a replacement. An uncertain send can be retried with the same provider idempotency key within 23 hours. Check provider status before opening a replacement.
+
+Check quantities, pack sizes and currency. Net costs are in EUR per lot. For ingredients and bulk goods fill in the finished yield and additional cost per selling unit. Only after admin approval does the server replace purchasing data and publish the recalculated 35% floor, including a possible decrease. Earlier order totals are unchanged. Customer freight, payment fees and overhead are excluded.

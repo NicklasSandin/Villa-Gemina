@@ -76,3 +76,19 @@ schema.push(`CREATE TABLE IF NOT EXISTS vg_meetings (
  id uuid PRIMARY KEY, town text NOT NULL, meeting_day date NOT NULL,
  notes text NOT NULL, followup text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
 )`);
+
+schema.push(
+ `CREATE TABLE IF NOT EXISTS vg_rfq (
+  id uuid PRIMARY KEY, vendor text NOT NULL, recipient text NOT NULL,
+  items jsonb NOT NULL, created_at timestamptz DEFAULT now() NOT NULL,
+  expires_at timestamptz DEFAULT now()+interval '30 days' NOT NULL,
+  closed boolean DEFAULT false NOT NULL, reply jsonb, answered_at timestamptz,
+  applied jsonb DEFAULT '{}' NOT NULL
+ )`,
+ `CREATE UNIQUE INDEX IF NOT EXISTS vg_one_open_request ON vg_rfq(vendor) WHERE NOT closed`,
+ `CREATE TABLE IF NOT EXISTS vg_rfq_mail(
+  request_id uuid REFERENCES vg_rfq(id), seq int NOT NULL, status text NOT NULL,
+  started timestamptz DEFAULT now() NOT NULL, provider_id text, subject text, content text,
+  PRIMARY KEY(request_id,seq)
+ )`
+);

@@ -1,3 +1,4 @@
+import {proposal} from '../data/offers.js';
 import {minimumPrice} from '../data/pricing.js';
 import {productForDestination,euCountries,retailById} from '../data/retail.js';
 import {randomBytes} from 'node:crypto';
@@ -197,7 +198,19 @@ export async function savePurchase(db,body){
   const product=await one(c,'SELECT price_cents FROM vg_products WHERE id=$1 FOR UPDATE',[id]);
   if(!product)missing();
   const min=minimumPrice({cost_cents:cost,extra_cents:fields[5],vat_bp:fields[6]},sourcing.entries[id]?.estimate);
-  if(min!=null&&product.price_cents<min){
+  if(body.rfq){
+   const request=await one(c,'SELECT * FROM vg_rfq WHERE id=$1 FOR UPDATE',[uuid(body.rfq)]);
+   const line=request?.reply?.lines.find(x=>x.id===id);
+   if(!line||request.closed||request.applied[id]||stage!=='quoted'||fields[1]!==request.vendor||fields[2]!==request.recipient||fields[6]===null)conflict('Offerten är inte tillgänglig.');
+   const units=integer(body.units,'Säljenheter',1,100000),add=integer(body.add,'Övrig kostnad',0,100000000);
+   const calc=proposal(line,units,add,fields[5],fields[6],product.price_cents);
+   if(calc.cost!==cost||calc.price!==min||body.acceptFloor!==min||min>1000000||product.price_cents!==body.previous)conflict('Kontrollera beräkningen och aktuellt pris.');
+   const existing=await one(c,'SELECT stage,updated_at FROM vg_purchasing WHERE product_id=$1',[id]);
+   if((existing?.updated_at?.toISOString()??null)!==body.version)conflict('Inköpsuppgifterna har ändrats. Uppdatera sidan.');
+   await c.query("UPDATE vg_rfq SET applied=applied || $2::jsonb WHERE id=$1",[request.id,JSON.stringify({[id]:{price:min,cost,units,add,extra:fields[5],vat:fields[6],previous:product.price_cents}})]);
+   await c.query('UPDATE vg_products SET price_cents=$2,updated_at=now() WHERE id=$1',[id,min]);
+   await audit(c,'rfq:publish',request.id+'/'+id);
+  }else   if(min!=null&&product.price_cents<min){
    if(min>1000000)bad('Minimipris överstiger tillåtet belopp. Kontrollera kostnad och enhet.');
    if(body.acceptFloor!==min)bad('För att spara med 35 % marginal måste priset höjas till '+(min/100).toFixed(2)+' €. Kontrollera och godkänn priset.');
    await c.query('UPDATE vg_products SET price_cents=$2,updated_at=now() WHERE id=$1',[id,min]);

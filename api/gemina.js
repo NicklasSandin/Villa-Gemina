@@ -1,3 +1,4 @@
+import {dashboard,dispatch,answer,closeRequest} from '../server/rfq.js';
 import {meeting,archive} from '../server/meetings.js';
 
 import {database,hasDatabase} from '../server/database.js';
@@ -19,7 +20,7 @@ const mutations={
  'purchase-save':store.savePurchase,'product-save':store.saveProduct,'service-save':store.saveService,'capacity-save':store.saveCapacity,
  'finance-add':store.addFinance,'finance-delete':store.deleteFinance
 };
-export function makeHandler({getDb=database,configured=hasDatabase,env=process.env}={}){
+export function makeHandler({getDb=database,configured=hasDatabase,env=process.env,transport=fetch}={}){
  return async function handle(req){
   try{
    const action=new URL(req.url).searchParams.get('action')||'health';const method=req.method.toUpperCase();const cfg=getConfig(env);
@@ -42,7 +43,18 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
    if(method==='POST'&&action==='order'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);return json(await store.createOrder(db,data),201);}
    if(method==='POST'&&action==='login'){const result=await login(db,req,cfg,await body(req));return json({ok:true,email:result.email},200,{'Set-Cookie':result.cookie});}
    if(method==='POST'&&action==='logout')return json({ok:true},200,{'Set-Cookie':await logout(db,req)});
+   if(method==='POST'&&action==='rfq-response'&&cfg.configured){
+    await rateLimit(db,req,cfg,'supplier',60);
+    return json(await answer(db,await body(req),cfg.secret));
+   }
    const current=await session(db,req,cfg);
+   if(method==='GET'&&action==='rfq')return json(await dashboard(db,env));
+   if(method==='POST'&&action==='rfq-send'){
+    await rateLimit(db,req,cfg,'rfq-send',90);
+    return json(await dispatch(db,await body(req),env,cfg,transport));
+   }
+   if(method==='POST'&&action==='rfq-record')return json(await answer(db,await body(req)));
+   if(method==='POST'&&action==='rfq-close')return json(await closeRequest(db,await body(req)));
    if(method==='GET'&&action==='meeting')return meeting(new URL(req.url));
    if(method==='GET'&&action==='archive')return await archive(new URL(req.url).searchParams.get('file'));
    if(method==='GET'&&action==='session')return json({email:current.email});
