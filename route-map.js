@@ -10,7 +10,7 @@ export function navigationURL(points){
  const p=points.map(x=>x.lat+','+x.lon);
  return 'https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',origin:p[0],destination:p.at(-1),waypoints:p.slice(1,-1).join('|'),travelmode:'driving'}).toString();
 }
-export function routeMap(route,lang){
+export function routeMap(route,lang,notes=[]){
  const words={
   en:{map:'Road route map',mapData:'Map data',route:'Calculated driving route',start:'Start / finish',waypoints:'Route stops'},
   es:{map:'Mapa de ruta por carretera',mapData:'Datos del mapa',route:'Ruta por carretera calculada',start:'Inicio / fin',waypoints:'Paradas de la ruta'},
@@ -29,5 +29,10 @@ export function routeMap(route,lang){
  route.points.slice(0,-1).forEach((p,i)=>{const [x,y]=mercator([p.lon,p.lat],z).map((n,k)=>n-(k?y0:x0));const pin=svgEl('g',{});pin.append(svgEl('circle',{cx:x,cy:y,r:13,fill:i?'#435731':'#9c4527',stroke:'#fff','stroke-width':2}));const n=svgEl('text',{x,y:y+4,'text-anchor':'middle',fill:'#fff','font-size':13,'font-weight':700,'font-family':'Arial, sans-serif'});n.textContent=i+1;pin.append(n);vector.append(pin)});
  container.append(vector);figure.append(container);
  const credit=make('figcaption','map-attribution');const a=make('a');a.href='https://www.openstreetmap.org/copyright';a.textContent='© OpenStreetMap contributors';a.target='_blank';a.rel='noopener';credit.append(a,' · ',words.route,' (Mapbox)');figure.append(credit);
- const stops=make('ol','map-stops');stops.setAttribute('aria-label',words.waypoints);route.points.slice(0,-1).forEach((p,i)=>{const li=make('li');li.textContent=p.name+(i===0?' · '+words.start:'');stops.append(li)});figure.append(stops);return figure;
+ const stops=make('ol','map-stops map-stops-detailed');stops.setAttribute('aria-label',words.waypoints);
+ route.points.slice(0,-1).forEach((p,i)=>{
+  const li=make('li'),body=make('div'),name=make('strong');name.textContent=p.name+(i===0?' · '+words.start:'');body.append(name);
+  if(i>0&&notes[i-1]){const detail=make('span');detail.textContent=notes[i-1];body.append(detail);}
+  li.append(body);stops.append(li);
+ });figure.append(stops);return figure;
 }

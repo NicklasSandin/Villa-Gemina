@@ -95,5 +95,101 @@ export const photos={
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Museo_de_M%C3%BAsica_%C3%89tnica_-Barranda,_Caravaca_,_Colecci%C3%B3n_Carlos_Blanco_Fadol.jpg",
     "title": "Museo de Música Étnica -Barranda, Caravaca , Colección Carlos Blanco Fadol.jpg"
+  },
+  "route-iznajar": {
+    "src": "assets/locations/route-iznajar.webp",
+    "author": "Víctor Fernández Salinas",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Izn%C3%A1jar_y_su_pantano.jpg",
+    "title": "Iznájar y su pantano.jpg"
+  },
+  "route-alcaudete": {
+    "src": "assets/locations/route-alcaudete.webp",
+    "author": "Rafael Tello",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:DSC02051-Alcaudete_(Jaen)_-_Castillo.jpg",
+    "title": "DSC02051-Alcaudete (Jaen) - Castillo.jpg"
+  },
+  "route-montefrio": {
+    "src": "assets/locations/route-montefrio.webp",
+    "author": "Urci dream",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Montefr%C3%ADo.jpg",
+    "title": "Montefrío.jpg"
+  },
+  "route-antequera": {
+    "src": "assets/locations/route-antequera.webp",
+    "author": "Ismael Olea",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:20210608_Panor%C3%A1mca_de_la_Alcazaba_de_Antequera.jpg",
+    "title": "20210608 Panorámca de la Alcazaba de Antequera.jpg"
+  },
+  "route-calasparra": {
+    "src": "assets/locations/route-calasparra.webp",
+    "author": "Darabuc (attributed by Wikimedia Commons)",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Calasparra-santuario-Virgen-de-la-Esperanza.jpg",
+    "title": "Calasparra-santuario-Virgen-de-la-Esperanza.jpg"
+  },
+  "route-mula": {
+    "src": "assets/locations/route-mula.webp",
+    "author": "Paliano",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Castillo_Marquesal_de_Mula.jpg",
+    "title": "Castillo Marquesal de Mula.jpg"
+  },
+  "route-nerpio": {
+    "src": "assets/locations/route-nerpio.webp",
+    "author": "Marczoutendijk",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Embalse_de_Taibilla.jpg",
+    "title": "Embalse de Taibilla.jpg"
+  },
+  "route-aledo": {
+    "src": "assets/locations/route-aledo.webp",
+    "author": "sarang",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Aledo_18.jpg",
+    "title": "Aledo 18.jpg"
+  },
+  "food-olives": {
+    "src": "assets/locations/food-olives.webp",
+    "author": "stu_spivack",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Olives_in_olive_oil.jpg",
+    "title": "Olives in olive oil.jpg"
+  },
+  "food-saffron": {
+    "src": "assets/locations/food-saffron.webp",
+    "author": "Rainer Zenz",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Iran_saffron_threads.jpg",
+    "title": "Iran saffron threads.jpg"
+  },
+  "food-bread": {
+    "src": "assets/locations/food-bread.webp",
+    "author": "Carole Raddato from FRANKFURT, Germany",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Moretum_and_Roman_bread_(14784246947).jpg",
+    "title": "Moretum and Roman bread (14784246947).jpg"
+  },
+  "food-apicius": {
+    "src": "assets/locations/food-apicius.webp",
+    "author": "Carole Raddato from FRANKFURT, Germany",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Aliter_Ius_in_Avibus_(Poultry_with_Hazelnuts_Sauce),_Apicius,_De_Re_Coquinaria_6,5,2_(23241931753).jpg",
+    "title": "Aliter Ius in Avibus (Poultry with Hazelnuts Sauce), Apicius, De Re Coquinaria 6,5,2 (23241931753).jpg"
   }
 };

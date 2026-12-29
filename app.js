@@ -1,6 +1,8 @@
 import {destinations,destinationUI,destinationIds,destinationFromURL,destinationLink} from './data/destinations.js';
 import {photos} from './data/photos.js';
-import {routeMaps} from './data/routes.js';
+import {routeMaps} from './data/all-routes.js';
+import {rideGuide} from './data/ride-guide.js';
+import {gastronomy} from './data/gastronomy.js';
 import {photoCredit} from './media.js';
 import {routeMap,navigationURL} from './route-map.js';
 import {translations,itinerary,rates,gallery,quoteOptions} from './data/content.js';
@@ -10,7 +12,7 @@ const defaultCopy=new Map(all('[data-t]').map(el=>[el.dataset.t,el.innerHTML]));
 const langIndex={en:0,es:1,sv:2};
 const locales={en:'en-IE',es:'es-ES',sv:'sv-SE'};
 const languages=['en','es','sv'];
-let language='en',selectedDay=0;
+let language='en';
 const destination=destinationFromURL();
 const place=destinations[destination];
 const copy=x=>x[language]||x.en;
@@ -22,22 +24,54 @@ function setLanguage(next){
  try{localStorage.setItem('villa-language',next)}catch{}
  all('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===next)));
  all('[data-t]').forEach(el=>{el.innerHTML=translations[next]?.[el.dataset.t]??defaultCopy.get(el.dataset.t)});
- renderDestination(); renderDay(); renderRates(); renderGallery(); renderQuoteOptions();
+ renderDestination(); renderProgram(); renderRates(); renderGallery(); renderQuoteOptions();
 }
 function make(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
 function link(text,href,cls){const a=make('a',text,cls);a.href=href;return a;}
 const photoIds={priego:['el-ruedo','cerro-de-la-cruz','barrio-de-la-villa','fuente-del-rey','zuheros'],caravaca:['vera-cruz','encarnacion','el-salvador','fuentes-del-marques','barranda']};
 const pageText={
- en:{explore:'Explore the region',change:'Choose destination',other:'Discover the other destination',mc:'MC tours',distance:'Distance',time:'Riding time (est.)',maps:'Open route in Google Maps',note:'Driving-route estimates between town centres, without stops. The route may change with traffic, weather and road access; exact Villa Gemina site to be confirmed.'},
- es:{explore:'Descubre la región',change:'Elegir destino',other:'Descubre el otro destino',mc:'Rutas en moto',distance:'Distancia',time:'Tiempo estimado',maps:'Abrir ruta en Google Maps',note:'Estimaciones de conducción entre poblaciones, sin paradas. La ruta puede variar según tráfico, clima y accesos; ubicación exacta de Villa Gemina pendiente de confirmación.'},
- sv:{explore:'Upptäck området',change:'Välj destination',other:'Upptäck den andra destinationen',mc:'MC-turer',distance:'Avstånd',time:'Beräknad körtid',maps:'Öppna rutt i Google Maps',note:'Beräknade körtider mellan orternas centrum, utan stopp. Rutten kan variera med trafik, väder och framkomlighet. Villa Geminas exakta plats är ännu inte bekräftad.'}
+ en:{explore:'Four-day culinary package',change:'Choose destination',other:'Discover the other destination',mc:'MC tours',package:'Four-day package',campBook:'Request camping',distance:'Distance',time:'Riding time (est.)',outing:'Suggested total outing incl. stops',hours:'h',short:'Shorter rides',half:'Half-day journeys',full:'Full-day mountain & heritage tours',fullIntro:'Take the whole day for mountain scenery, historic towns and unhurried stops.',halfIntro:'Make time for a longer lunch or a visit to a historical site.',shortIntro:'Easier loops with time for coffee or a short visit.',maps:'Open route in Google Maps',source:'Visitor information',note:'Driving estimates, excluding stops. Suggested outing durations include breaks and visits but are not guaranteed schedules. Routes are motor-vehicle routing suggestions and may use faster road links; confirm access, weather, opening times and road conditions before riding. Google Maps may recalculate the route. The exact Villa Gemina site is to be confirmed.'},
+ es:{explore:'Paquete gastronómico de cuatro días',change:'Elegir destino',other:'Descubre el otro destino',mc:'Rutas en moto',package:'Paquete de cuatro días',campBook:'Solicitar camping',distance:'Distancia',time:'Tiempo de conducción estimado',outing:'Duración sugerida con paradas',hours:'h',short:'Rutas cortas',half:'Rutas de medio día',full:'Jornadas de montaña y patrimonio',fullIntro:'Dedica el día a paisajes de montaña, pueblos históricos y paradas tranquilas.',halfIntro:'Reserva tiempo para almorzar o visitar un lugar histórico.',shortIntro:'Circuitos más cortos con tiempo para un café o una visita.',maps:'Abrir ruta en Google Maps',source:'Información turística',note:'Tiempos de conducción sin paradas. Las duraciones sugeridas incluyen pausas y visitas, no son horarios garantizados. Son propuestas para vehículos a motor y pueden incluir enlaces rápidos; comprueba accesos, clima, horarios y carreteras antes de salir. Google Maps puede recalcular la ruta. Ubicación exacta pendiente de confirmar.'},
+ sv:{explore:'Gastronomiskt fyradagarsprogram',change:'Välj destination',other:'Upptäck den andra destinationen',mc:'MC-turer',package:'Fyradagarsprogram',campBook:'Förfrågan om camping',distance:'Avstånd',time:'Beräknad körtid',outing:'Föreslagen total turtid inkl. stopp',hours:'tim',short:'Kortare turer',half:'Halvdagsturer',full:'Heldagsturer · berg och kulturarv',fullIntro:'Avsätt hela dagen för bergslandskap, historiska städer och stopp i lugn takt.',halfIntro:'Gott om tid för en längre lunch eller en historisk sevärdhet.',shortIntro:'Kortare rundor med tid för fika eller ett kort besök.',maps:'Öppna rutt i Google Maps',source:'Turistinformation',note:'Beräknad körtid utan stopp. Föreslagen total turtid inkluderar pauser och besök men är inget garanterat schema. Rutterna är beräknade för motorfordon och kan även innehålla snabbare vägsträckor; kontrollera framkomlighet, väder, öppettider och vägförhållanden före avfärd. Google Maps kan räkna om rutten. Villa Geminas exakta plats ska bekräftas.'}
 };
+function actualPhoto(id,label,cls='site-photo'){
+ const p=photos[id],figure=make('figure',null,cls),img=make('img'),credit=make('figcaption',null,'photo-credit');img.src=p.src;img.alt=label;img.loading='lazy';img.decoding='async';img.dataset.realPhoto='';credit.append(make('span',label+' · '),photoCredit(p,language));figure.append(img,credit);return figure;
+}
+function conceptPhoto(id,label,cls='site-photo'){
+ const figure=make('figure',null,cls),img=make('img'),caption=make('figcaption',label+' · '+copy(gastronomy.concept),'photo-credit');img.src='assets/'+id+'.webp';img.alt=label;img.loading='lazy';img.decoding='async';figure.append(img,caption);return figure;
+}
+function formatDuration(minutes){return (minutes>=60?Math.floor(minutes/60)+' h ':'')+(minutes%60||minutes<60?minutes%60+' min':'');}
+function requestLink(service){return destinationLink('booking.html',destination)+'&service='+encodeURIComponent(service);}
+function renderRides(){
+ const t=pageText[language],rides=byId('rides'),guide=rideGuide[destination],dataList=routeMaps[destination];
+ rides.replaceChildren(make('p',place.name,'eyebrow'),make('h2',copy(destinationUI.rides)),make('p',copy(destinationUI.routesIntro),'route-intro'));
+ for(const kind of ['full','half','short']){
+  const section=make('div',null,'ride-group'),groupHead=make('div',null,'ride-group-heading');groupHead.append(make('h3',t[kind]),make('p',t[kind+'Intro']));section.append(groupHead);
+  const grid=make('div',null,'ride-grid');
+  for(const [i,info] of guide.entries()){
+   if(info.kind!==kind)continue;
+   const r=place.rides[i]||info,data=dataList[i],card=make('article',null,'place-card ride-card'),heading=make('div',null,'ride-card-heading');
+   heading.append(make('h4',copy(r.title)),make('p',copy(r.desc)));
+   const stats=make('div',null,'route-stats'),dist=make('div'),time=make('div'),outing=make('div',null,'outing-stat');
+   dist.append(make('strong',new Intl.NumberFormat(locales[language],{maximumFractionDigits:1}).format(data.distanceKm)+' km'),make('span',t.distance));
+   time.append(make('strong',formatDuration(data.minutes)),make('span',t.time));
+   outing.append(make('strong',info.outing+' '+t.hours),make('span',t.outing));stats.append(dist,time,outing);
+   const actions=make('div',null,'route-actions'),maps=link(t.maps+' ↗',navigationURL(data.points),'text-link');maps.target='_blank';maps.rel='noopener';
+   const stops=data.points.map(p=>p.name).join(' → ');
+   actions.append(maps,link(copy(destinationUI.quoteRide),requestLink('motor-tour')+'&route='+encodeURIComponent(stops),'btn dark'));
+   const sources=link(t.source+' →',info.source,'text-link route-source');sources.target='_blank';sources.rel='noopener';
+   card.append(actualPhoto(info.photo,copy(info.photoLabel),'route-photo'),heading,stats,routeMap(data,language,info.notes.map(copy)),sources,actions);grid.append(card);
+  }
+  section.append(grid);rides.append(section);
+ }
+ rides.append(make('p',t.note,'fine route-note'));
+}
 function renderDestination(){
  const t=pageText[language];
  document.title='Villa Gemina | '+place.name;
  byId('hero-title').textContent=place.name;
  byId('hero-region').textContent=copy(place.region);byId('hero-tagline').textContent=copy(place.tagline);
- byId('hero-explore').textContent=t.explore;byId('nav-rides').textContent=t.mc;
+ byId('hero-explore').textContent=t.explore;byId('nav-rides').textContent=t.mc;byId('hero-mc').textContent=t.mc;byId('nav-package').textContent=t.package;byId('hero-focus').textContent=copy(gastronomy.focus);byId('camp-book').textContent=t.campBook;
  byId('hero-credit').replaceChildren(photoCredit(photos[destination],language));
  const detail=byId('destination-details');detail.replaceChildren(make('p',copy(place.region),'eyebrow'),make('h2',copy(place.tagline)),make('p',copy(place.description)),make('p',copy(destinationUI.plan),'fine'),link(copy(destinationUI.tourism)+' →',place.tourism,'text-link'));
  const sw=byId('destination-switch');const other=destinationIds.find(id=>id!==destination);sw.replaceChildren(link('← '+t.change,'./','text-link'),link(t.other+': '+destinations[other].name+' →',destinationLink('index.html',other),'text-link'));
@@ -48,25 +82,32 @@ function renderDestination(){
   const credit=make('figcaption',null,'photo-credit');credit.append(photoCredit(p,language));figure.append(img,credit);
   const content=make('div',null,'place-card-copy');content.append(make('h3',site.name),make('p',copy(site.desc)),link(copy(destinationUI.source)+' →',site.url,'text-link'));card.append(figure,content);list.append(card);
  }history.append(list);
- const rides=byId('rides');rides.replaceChildren(make('p',place.name,'eyebrow'),make('h2',copy(destinationUI.rides)),make('p',copy(destinationUI.routesIntro),'route-intro'));const rideGrid=make('div',null,'ride-grid');
- for(const [i,r] of place.rides.entries()){
-  const data=routeMaps[destination][i],card=make('article',null,'place-card ride-card');
-  const stats=make('div',null,'route-stats'),dist=make('div'),time=make('div');
-  dist.append(make('strong',new Intl.NumberFormat(locales[language],{maximumFractionDigits:1}).format(data.distanceKm)+' km'),make('span',t.distance));
-  const minutes=data.minutes;time.append(make('strong',(minutes>=60?Math.floor(minutes/60)+' h ':'')+(minutes%60)+' min'),make('span',t.time));stats.append(dist,time);
-  const actions=make('div',null,'route-actions'),maps=link(t.maps+' ↗',navigationURL(data.points),'text-link');maps.target='_blank';maps.rel='noopener';
-  actions.append(maps,link(copy(destinationUI.quoteRide),destinationLink('booking.html',destination)+'&service=motor-tour&route='+encodeURIComponent(r.stops),'btn dark'));
-  card.append(make('h3',copy(r.title)),stats,routeMap(data,language),make('p',copy(r.desc)),actions);rideGrid.append(card);
- }rides.append(rideGrid,make('p',t.note,'fine route-note'));
+ renderRides();
  // Every entry point carries the chosen destination into the request form.
  all('a[href]').forEach(a=>{const h=a.getAttribute('href');if(h==='booking.html'||h==='shop.html'||/^booking\.html\?destination=[^&]+$/.test(h)||/^shop\.html\?destination=[^&]+$/.test(h))a.href=destinationLink(h.split('?')[0],destination);});
  if(destination==='caravaca')document.querySelector('[data-t="marketText"]').textContent=({en:'Our planned shop features olive oil, regional cheeses, cured meats, saffron and bakery products. The regional assortment will be confirmed with suppliers in Murcia.',es:'Nuestra tienda ofrecerá aceite de oliva, quesos regionales, embutidos, azafrán y productos de panadería. El surtido regional se confirmará con proveedores de Murcia.',sv:'Den planerade butiken erbjuder olivolja, regionala ostar, charkuterier, saffran och bröd. Det lokala sortimentet bekräftas med leverantörer i Murcia.'})[language];
 
 }
-function renderDay(){
- const buttonGroup=byId('day-buttons');buttonGroup.replaceChildren();
- itinerary.forEach((item,i)=>{const b=document.createElement('button');b.type='button';b.textContent=translateLabel(['Day','Día','Dag'])+' '+(i+1);b.setAttribute('aria-pressed',String(selectedDay===i));b.addEventListener('click',()=>{selectedDay=i;renderDay();buttonGroup.children[i].focus()});buttonGroup.append(b)});
- const detail=byId('day-detail');const [title,baseDesc]=itinerary[selectedDay][language];const desc=selectedDay===2?copy(place.visit):baseDesc;const strong=document.createElement('strong');strong.textContent=title;detail.replaceChildren(strong,document.createTextNode(desc));
+function renderProgram(){
+ const g=gastronomy;
+ for(const [id,key] of [['package-title','title'],['package-intro','intro'],['package-price','packagePrice'],['package-couple','couple'],['package-book','requestPackage'],['includes-heading','includes'],['program-heading','dayHeading'],['package-note','note'],['menu-example','menuExample'],['menu-note','menuNote'],['bread-book','reserve']])byId(id).textContent=copy(g[key]);
+ byId('package-inclusions').replaceChildren(...g.inclusionItems.map(item=>make('li',copy(item))));
+ const grid=byId('program');grid.replaceChildren();
+ g.day.forEach((day,i)=>{
+  const card=make('article',null,'program-card'),body=make('div',null,'program-card-copy'),number=make('p',translateLabel(['Day','Día','Dag'])+' '+(i+1),'eyebrow'),title=make('h4',copy(day.title)),items=make('ul');
+  for(const item of day.items)items.append(make('li',copy(item)));
+  if(i===2)items.append(make('li',copy(g.localVisit[destination])));
+  body.append(number,title,items);card.append(day.photo?actualPhoto(day.photo,copy(day.label),'program-photo'):conceptPhoto(day.image,copy(day.label),'program-photo'),body);grid.append(card);
+ });
+ const experiences=byId('food-experiences');experiences.replaceChildren(make('h3',copy(g.visitsTitle)),make('p',copy(g.visitsIntro)));const cards=make('div',null,'food-sale-grid');
+ for(const item of g.visits){
+  const card=make('article',null,'food-sale-card'),body=make('div',null,'food-sale-copy'),price=make('p',null,'food-sale-price');price.append(make('strong',money(item.price)),make('span',copy(g.perGuest)));
+  body.append(make('h4',copy(item.title)),make('p',copy(item.desc)),price,link(copy(g.reserve),requestLink(item.service),'btn dark'));
+  card.append(item.photo?actualPhoto(item.photo,copy(item.label),'sale-photo'):conceptPhoto(item.image,copy(item.title),'sale-photo'),body);cards.append(card);
+ }
+ experiences.append(cards,make('p',copy(g.tasting),'fine'));
+ byId('bakery-credit').replaceChildren(make('span',copy(g.day[3].label)+' · '),photoCredit(photos['food-bread'],language));
+ byId('market-credit').replaceChildren(make('span',copy(g.day[2].label)+' · '),photoCredit(photos['food-olives'],language));
 }
 function renderRates(){
  for(const [group,rows] of Object.entries(rates)){const root=byId(group+'-rates');if(!root)continue;root.replaceChildren();rows.forEach(([price,...labels])=>{const row=document.createElement('div');row.className='rate-row';const title=document.createElement('span');title.textContent=group==='market'&&destination==='caravaca'&&labels[0].startsWith('Montilla')?translateLabel(['Regional wine','Vino regional','Regionalt vin']):translateLabel(labels);const value=document.createElement('strong');value.textContent=money(price)+(group==='camp'?translateLabel(['/night','/noche','/natt']):'');row.append(title,value);root.append(row)})}
