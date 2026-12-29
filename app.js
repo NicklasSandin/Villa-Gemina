@@ -15,7 +15,7 @@ const defaultCopy=new Map(all('[data-t]').map(el=>[el.dataset.t,el.innerHTML]));
 const langIndex={en:0,es:1,sv:2};
 const locales={en:'en-IE',es:'es-ES',sv:'sv-SE'};
 const languages=['en','es','sv'];
-let language='en';
+let language='en',shopPrices=null;
 const destination=destinationFromURL();
 const place=destinations[destination];
 const copy=x=>x[language]||x.en;
@@ -27,7 +27,7 @@ function setLanguage(next){
  try{localStorage.setItem('villa-language',next)}catch{}
  all('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===next)));
  all('[data-t]').forEach(el=>{el.innerHTML=translations[next]?.[el.dataset.t]??defaultCopy.get(el.dataset.t)});
- renderDestination(); renderProgram(); renderCulinary(destination,language); renderRates(); renderGallery(); renderQuoteOptions();
+ renderDestination(); renderProgram(); renderCulinary(destination,language,shopPrices); renderRates(); renderGallery(); renderQuoteOptions();
 }
 function make(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
 function link(text,href,cls){const a=make('a',text,cls);a.href=href;return a;}
@@ -139,3 +139,20 @@ byId('quantity').addEventListener('input',updateQuote);byId('quote-form').addEve
 byId('close-lightbox').addEventListener('click',()=>lightbox.close());lightbox.addEventListener('click',e=>{if(e.target===lightbox)lightbox.close()});
 const menu=byId('menu-toggle'),nav=byId('navigation');menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open))});nav.addEventListener('click',e=>{if(e.target.closest('a')){nav.classList.remove('open');menu.setAttribute('aria-expanded','false')}});
 setLanguage(language);
+
+// Keep destination previews aligned with the current catalogue after a quote.
+// Static prices remain available when the shop service cannot be reached.
+async function refreshRetailPrices(){
+ try{
+  const res=await fetch('/api/gemina?action=catalog&destination='+encodeURIComponent(destination),{cache:'no-store'});
+  if(!res.ok)return;
+  const {products}=await res.json();
+  if(!Array.isArray(products))return;
+  const prices=new Map(products.map(p=>[p.id,p.price_cents]));
+  if(shopPrices&&prices.size===shopPrices.size&&products.every(p=>shopPrices.get(p.id)===p.price_cents))return;
+  shopPrices=prices;
+  renderCulinary(destination,language,prices);
+ }catch{ /* Use the last complete catalogue. */ }
+}
+refreshRetailPrices();
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshRetailPrices()});

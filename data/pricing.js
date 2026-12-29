@@ -13,3 +13,13 @@ export function calculatePurchase(p,r,estimate){
 export function floor35(cost,extra,vatBp){
  return Math.ceil((cost+extra)*(10000+vatBp)/6500);
 }
+
+export function minimumPrice(r,e){
+ const cost=r?.cost_cents??e?.cents;
+ const vat=r?.vat_bp??(e?e.vat*100:null);
+ return cost==null||vat==null?null:floor35(cost,r?.extra_cents??e.extra,vat);
+}
+export function negotiationGap(cost,extra,vat,market){
+ if(!market||cost==null||vat==null)return null;
+ return Math.max(0,cost+extra-Math.floor(market*6500/(10000+Math.round(vat*100))));
+}

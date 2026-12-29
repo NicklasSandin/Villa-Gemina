@@ -463,7 +463,7 @@ export const wines=[
  [
   "caravaca-wine-1",
   "caravaca",
-  995,
+  965,
   "Bullas · Monastrell",
   "red",
   "deli-72",
@@ -474,7 +474,7 @@ export const wines=[
  [
   "caravaca-wine-2",
   "caravaca",
-  1750,
+  1735,
   "Bullas · Monastrell Crianza",
   "red",
   "deli-75",
@@ -496,7 +496,7 @@ export const wines=[
  [
   "caravaca-wine-4",
   "caravaca",
-  1010,
+  995,
   "Bullas · Macabeo",
   "white",
   "deli-73",
@@ -507,7 +507,7 @@ export const wines=[
  [
   "caravaca-wine-5",
   "caravaca",
-  1095,
+  1080,
   "Jumilla · Monastrell",
   "red",
   "deli-124",
@@ -518,7 +518,7 @@ export const wines=[
  [
   "caravaca-wine-6",
   "caravaca",
-  1430,
+  900,
   "Jumilla · Monastrell & Syrah",
   "red",
   "deli-75",
@@ -529,7 +529,7 @@ export const wines=[
  [
   "caravaca-wine-7",
   "caravaca",
-  1095,
+  1080,
   "Jumilla · Rosado",
   "rose",
   "deli-76",
@@ -540,7 +540,7 @@ export const wines=[
  [
   "caravaca-wine-8",
   "caravaca",
-  2230,
+  2225,
   "Jumilla · Monastrell Dulce",
   "dessert",
   "deli-72",
@@ -551,7 +551,7 @@ export const wines=[
  [
   "priego-wine-9",
   "priego",
-  1165,
+  1160,
   "Montilla-Moriles · Joven",
   "white",
   "deli-73",
@@ -573,7 +573,7 @@ export const wines=[
  [
   "priego-wine-11",
   "priego",
-  1295,
+  775,
   "Montilla-Moriles · Fino",
   "dessert",
   "deli-73",
@@ -584,7 +584,7 @@ export const wines=[
  [
   "priego-wine-12",
   "priego",
-  2845,
+  1980,
   "Montilla-Moriles · Amontillado",
   "dessert",
   "deli-43_3",
@@ -617,7 +617,7 @@ export const wines=[
  [
   "priego-wine-15",
   "priego",
-  1480,
+  1295,
   "Montilla-Moriles · Pedro Ximénez",
   "dessert",
   "deli-44_1",

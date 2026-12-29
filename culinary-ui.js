@@ -21,7 +21,7 @@ export function culinaryPhoto(id,lang,label){
  img.alt=label+' · '+(photo?local(t.examples,lang):conceptLabel[lang]);img.loading='lazy';img.decoding='async';return figure;
 }
 function external(text,href){const a=link(text+' ↗',href,'text-link');a.target='_blank';a.rel='noopener';return a;}
-export function renderCulinary(destination,lang){
+export function renderCulinary(destination,lang,prices=null){
  const c=x=>local(x,lang);
  const root=document.getElementById('culinary-menus');if(!root)return;
  root.replaceChildren(el('h3','culinary-title',c(t.heading)),el('p','culinary-intro',c(t.introduction)));
@@ -54,11 +54,11 @@ export function renderCulinary(destination,lang){
   node.replaceChildren(el('h3','culinary-title',c(title)));
   if(category==='Mercatus')node.append(el('p','culinary-intro',c(regional[destination].intro)));
   const productGrid=el('div','retail-preview-grid');
-  const items=retailFor(destination).filter(p=>(category==="Mercatus"?p.category!=="Pistrinum":p.category===category)).sort((a,b)=>Number(b.where===destination)-Number(a.where===destination));
+  const items=retailFor(destination).filter(p=>!prices||prices.has(p.id)).filter(p=>(category==="Mercatus"?p.category!=="Pistrinum":p.category===category)).sort((a,b)=>Number(b.where===destination)-Number(a.where===destination));
   for(const p of items){
    const card=el('article','retail-preview-card');const name=p['name_'+lang]||p.name_en;
    const figure=culinaryPhoto(p.photo,lang,name);if(figure)card.append(figure);
-   const details=el('div','retail-preview-copy');if(p.where!=='both')details.append(el('span','product-region',c(t.local)));details.append(el('h4','',name),el('p','',c(p.description)),el('strong','retail-preview-price',money(p.price_cents,lang)),link(c(t.shopCTA),destinationLink('shop.html',destination)+'&product='+encodeURIComponent(p.id),'text-link'));card.append(details);productGrid.append(card);
+   const details=el('div','retail-preview-copy');if(p.where!=='both')details.append(el('span','product-region',c(t.local)));details.append(el('h4','',name),el('p','',c(p.description)),el('strong','retail-preview-price',money(prices?.get(p.id)??p.price_cents,lang)),link(c(t.shopCTA),destinationLink('shop.html',destination)+'&product='+encodeURIComponent(p.id),'text-link'));card.append(details);productGrid.append(card);
   }
   node.append(productGrid,el('p','fine',c(t.shopNote)),link(c(t.shopCTA),destinationLink('shop.html',destination)+(category==='Pistrinum'?'&category=Pistrinum':''),'btn dark'));
   if(category==='Mercatus'){

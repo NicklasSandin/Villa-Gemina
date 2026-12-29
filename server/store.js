@@ -1,3 +1,4 @@
+import {minimumPrice} from '../data/pricing.js';
 import {productForDestination,euCountries,retailById} from '../data/retail.js';
 import {randomBytes} from 'node:crypto';
 import {transaction} from './database.js';
@@ -153,7 +154,12 @@ export async function saveProduct(db,body){
  const category=text(body.category,'Category',{min:2,max:60}),price=integer(body.price_cents,'Price',0,1000000),stock=body.stock===null?null:integer(body.stock,'Stock',0,1000000);
  const second=body.stock_caravaca==null?null:integer(body.stock_caravaca,'Caravaca stock',0,1000000);
  if(typeof body.active!=='boolean')bad('Active is invalid.');
- await transaction(db,async c=>{await c.query(`INSERT INTO vg_products(id,name_en,name_es,name_sv,category,price_cents,stock,active,stock_caravaca)
+ await transaction(db,async c=>{
+ await c.query('SELECT id FROM vg_products WHERE id=$1 FOR UPDATE',[id]);
+ const purchase=await one(c,'SELECT cost_cents,extra_cents,vat_bp FROM vg_purchasing WHERE product_id=$1',[id]);
+ const min=minimumPrice(purchase,sourcing.entries[id]?.estimate);
+ if(min!=null&&price<min)bad('För 35 % marginal krävs minst '+(min/100).toFixed(2)+' €.');
+ await c.query(`INSERT INTO vg_products(id,name_en,name_es,name_sv,category,price_cents,stock,active,stock_caravaca)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO UPDATE SET name_en=EXCLUDED.name_en,name_es=EXCLUDED.name_es,name_sv=EXCLUDED.name_sv,category=EXCLUDED.category,price_cents=EXCLUDED.price_cents,stock=EXCLUDED.stock,active=EXCLUDED.active,stock_caravaca=CASE WHEN $10 THEN EXCLUDED.stock_caravaca ELSE vg_products.stock_caravaca END,updated_at=now()`,[id,...names,category,price,stock,body.active,second,Object.hasOwn(body,'stock_caravaca')]);await audit(c,'product:save',id);});return {ok:true};
 }
 export async function saveService(db,body){
@@ -188,7 +194,15 @@ export async function savePurchase(db,body){
  if((stage==='quoted'||stage==='agreed')!==(cost!==null))bad('Ange inköpspris bara för offert eller avtal. Offert och avtal kräver pris.');
  const fields=[id,text(body.supplier,'Leverantör',{min:2,max:160}),text(body.contact,'Kontakt',{max:450}),stage,cost,integer(body.extra_cents,'Omkostnad',0,100000000),body.vat_bp===null?null:integer(body.vat_bp,'Moms',0,10000),text(body.notes,'Anteckningar',{max:2000})];
  return transaction(db,async c=>{
-  if(!await one(c,'SELECT id FROM vg_products WHERE id=$1',[id]))missing();
+  const product=await one(c,'SELECT price_cents FROM vg_products WHERE id=$1 FOR UPDATE',[id]);
+  if(!product)missing();
+  const min=minimumPrice({cost_cents:cost,extra_cents:fields[5],vat_bp:fields[6]},sourcing.entries[id]?.estimate);
+  if(min!=null&&product.price_cents<min){
+   if(min>1000000)bad('Minimipris överstiger tillåtet belopp. Kontrollera kostnad och enhet.');
+   if(body.acceptFloor!==min)bad('För att spara med 35 % marginal måste priset höjas till '+(min/100).toFixed(2)+' €. Kontrollera och godkänn priset.');
+   await c.query('UPDATE vg_products SET price_cents=$2,updated_at=now() WHERE id=$1',[id,min]);
+   await audit(c,'product:floor35',id);
+  }
   await c.query(`INSERT INTO vg_purchasing(product_id,supplier,contact,stage,cost_cents,extra_cents,vat_bp,notes)
   VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(product_id) DO UPDATE SET
   supplier=EXCLUDED.supplier,contact=EXCLUDED.contact,stage=EXCLUDED.stage,cost_cents=EXCLUDED.cost_cents,
