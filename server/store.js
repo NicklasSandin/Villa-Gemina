@@ -180,7 +180,24 @@ export async function addFinance(db,body){
 export async function deleteFinance(db,body){
  const id=uuid(body.id);await transaction(db,async c=>{const r=await c.query('DELETE FROM vg_finance WHERE id=$1',[id]);if(!r.rowCount)missing();await audit(c,'finance:delete',id);});return {ok:true};
 }
+import {sourcing} from './sourcing.js';
+export async function savePurchase(db,body){
+ const id=slug(body.id),stage=body.stage;
+ if(!['lead','requested','quoted','agreed'].includes(stage))bad('Ogiltig offertstatus.');
+ const cost=body.cost_cents===null?null:integer(body.cost_cents,'Inköpspris',0,100000000);
+ if((stage==='quoted'||stage==='agreed')!==(cost!==null))bad('Ange inköpspris bara för offert eller avtal. Offert och avtal kräver pris.');
+ const fields=[id,text(body.supplier,'Leverantör',{min:2,max:160}),text(body.contact,'Kontakt',{max:450}),stage,cost,integer(body.extra_cents,'Omkostnad',0,100000000),body.vat_bp===null?null:integer(body.vat_bp,'Moms',0,10000),text(body.notes,'Anteckningar',{max:2000})];
+ return transaction(db,async c=>{
+  if(!await one(c,'SELECT id FROM vg_products WHERE id=$1',[id]))missing();
+  await c.query(`INSERT INTO vg_purchasing(product_id,supplier,contact,stage,cost_cents,extra_cents,vat_bp,notes)
+  VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(product_id) DO UPDATE SET
+  supplier=EXCLUDED.supplier,contact=EXCLUDED.contact,stage=EXCLUDED.stage,cost_cents=EXCLUDED.cost_cents,
+  extra_cents=EXCLUDED.extra_cents,vat_bp=EXCLUDED.vat_bp,notes=EXCLUDED.notes,updated_at=now()`,fields);
+  await audit(c,'purchase:'+stage,id);return {ok:true};
+ });
+}
 export async function adminData(db){
+ const purchases=await rows(db,'SELECT * FROM vg_purchasing');
  const [customers,bookings,orders,products,services,resources,finance,auditLog,summary]=await Promise.all([
   rows(db,`SELECT c.*, (SELECT count(*)::int FROM vg_bookings b WHERE b.customer_id=c.id) AS booking_count,
     (SELECT count(*)::int FROM vg_orders o WHERE o.customer_id=c.id) AS order_count FROM vg_customers c ORDER BY updated_at DESC LIMIT 500`),
@@ -195,5 +212,5 @@ export async function adminData(db){
     (SELECT COALESCE(sum(total_cents),0)::text FROM vg_bookings WHERE status='confirmed') AS confirmed_bookings_cents,
     (SELECT COALESCE(sum(total_cents+COALESCE(shipping_cents,0)),0)::text FROM vg_orders WHERE status='confirmed') AS confirmed_orders_cents`)
  ]);
- return {customers,bookings,orders,products,services,resources,finance,auditLog,summary,financeCategories,project};
+ return {purchases,sourcing,customers,bookings,orders,products,services,resources,finance,auditLog,summary,financeCategories,project};
 }

@@ -65,4 +65,10 @@ export const schema = [
 `ALTER TABLE vg_orders ADD COLUMN IF NOT EXISTS delivery jsonb,
  ADD COLUMN IF NOT EXISTS shipping_cents integer CHECK(shipping_cents>=0),
  ADD COLUMN IF NOT EXISTS allocations jsonb`,
+`CREATE TABLE IF NOT EXISTS vg_purchasing (
+ product_id text PRIMARY KEY REFERENCES vg_products(id),
+ supplier text NOT NULL, contact text NOT NULL, stage text NOT NULL CHECK(stage IN ('lead','requested','quoted','agreed')),
+ cost_cents integer CHECK(cost_cents>=0), extra_cents integer NOT NULL CHECK(extra_cents>=0),
+ vat_bp integer CHECK(vat_bp BETWEEN 0 AND 10000), notes text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now()
+)`,
 ];

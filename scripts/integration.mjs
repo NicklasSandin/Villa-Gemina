@@ -28,6 +28,21 @@ await call('login',{email,password},403,{origin:'https://other.test'});
 await call('login',{email,password});assert.match(cookie,/^__Host-vg_session=/);assert.equal((await call('session')).email,email);
 assert.equal(verifyPassword(getConfig({ADMIN_EMAIL:email,ADMIN_PASSWORD_HASH:hashPassword(password)}),password),true);
 const from=addDays(today(),25);
+const procurement=await call('admin');
+assert.equal(Object.keys(procurement.sourcing.entries).length,82);
+for(const p of catalogue.products){
+ const lead=procurement.sourcing.entries[p.id];
+ assert.ok(procurement.sourcing.suppliers[lead.key].phone);
+ assert.equal(p.cost_cents,undefined);
+}
+assert.ok(!catalogue.sourcing);
+const quote={id:'oil',supplier:'Test supplier',contact:'test@example.invalid',cost_cents:450,extra_cents:50,vat_bp:1000,stage:'quoted',notes:'test'};
+await call('purchase-save',quote,401,{auth:false});
+await call('purchase-save',{...quote,cost_cents:null},400);
+await call('purchase-save',{...quote,cost_cents:-1},400);
+await call('purchase-save',quote);
+assert.equal((await call('admin')).purchases[0].cost_cents,450);
+assert.ok(!JSON.stringify(await call('catalog',undefined,200,{auth:false})).includes('Test supplier'));
 const contact={name:'Test Guest',email:'guest@example.invalid',phone:'',language:'en',note:'test only',consent:true};
 const b={...contact,service_id:'villa',start_date:from,guests:8,request_key:randomUUID()};
 const one=await call('booking',b,201,{auth:false});assert.equal(one.total_cents,380000);assert.equal(one.status,'pending');

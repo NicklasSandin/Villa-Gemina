@@ -8,10 +8,10 @@ const bookingValue=r=>r.service_id==='motor-tour'&&Number(r.total_cents)===0?'Pr
 let month=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).slice(0,7);
 const euro=n=>new Intl.NumberFormat('sv-SE',{style:'currency',currency:'EUR'}).format(Number(n||0)/100);
 const date=s=>s?String(s).slice(0,10):'—';
-const statuses={pending:'Förfrågan',confirmed:'Bekräftad',completed:'Genomförd',fulfilled:r.delivery?'Skickad':'Utlämnad',declined:'Avböjd',cancelled:'Avbokad'};
+const statuses={pending:'Förfrågan',confirmed:'Bekräftad',completed:'Genomförd',fulfilled:'Expedierad',declined:'Avböjd',cancelled:'Avbokad'};
 const categories={'Lodging':'Boende','Camping':'Camping','Shop':'Butik','Bakery':'Bageri','Experiences':'Upplevelser','Other income':'Övriga intäkter','Food & supplies':'Mat och förbrukning','Staff':'Personal','Rent':'Arrende','Utilities':'Drift','Marketing':'Marknadsföring','Insurance':'Försäkring','Maintenance':'Underhåll','Equipment':'Utrustning','Permits':'Tillstånd','Other expense':'Övriga kostnader'};
-const names={overview:'Översikt',bookings:'Bokningar',customers:'Kundregister',orders:'Beställningar',products:'Butik & lager',services:'Priser & kapacitet',finance:'Ekonomi',audit:'Aktivitetslogg'};
-const subtitles={overview:'Verksamhetens aktuella läge',bookings:'Förfrågningar måste bekräftas manuellt. Kapacitet kontrolleras vid bekräftelse.',customers:'Kontakter från boknings- och orderförfrågningar.',orders:'Kontrollera produktinformation, leveransvillkor och eventuell kylkedja. Stäm av frakt och totalpris med kunden före bekräftelse. Ingen onlinebetalning.',products:'Ändra sortiment, försökspriser och verkligt lagersaldo.',services:'Priser i EUR och delad kapacitet för bokningsbara resurser.',finance:'Planerat och faktiskt utfall hålls separat från obetalda förfrågningar.',audit:'De senaste 50 administrativa ändringarna.'};
+const names={purchasing:'Leverantörer & inköp',overview:'Översikt',bookings:'Bokningar',customers:'Kundregister',orders:'Beställningar',products:'Butik & lager',services:'Priser & kapacitet',finance:'Ekonomi',audit:'Aktivitetslogg'};
+const subtitles={purchasing:'Kandidater för offert. Kontrollera artikel, vikt, minimiorder och leveransvillkor före inköp.',overview:'Verksamhetens aktuella läge',bookings:'Förfrågningar måste bekräftas manuellt. Kapacitet kontrolleras vid bekräftelse.',customers:'Kontakter från boknings- och orderförfrågningar.',orders:'Kontrollera produktinformation, leveransvillkor och eventuell kylkedja. Stäm av frakt och totalpris med kunden före bekräftelse. Ingen onlinebetalning.',products:'Ändra sortiment, försökspriser och verkligt lagersaldo.',services:'Priser i EUR och delad kapacitet för bokningsbara resurser.',finance:'Planerat och faktiskt utfall hålls separat från obetalda förfrågningar.',audit:'De senaste 50 administrativa ändringarna.'};
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined&&txt!==null)e.textContent=String(txt);if(cls)e.className=cls;return e;}
 function button(label,fn,cls='small-btn'){const b=el('button',label,cls);b.type='button';b.onclick=fn;return b;}
 function panel(title){const p=el('section',null,'panel admin-panel');p.append(el('h2',title));return p;}
@@ -50,6 +50,7 @@ function render(){if(!data)return;document.querySelectorAll('[data-tab]').forEac
  if(tab==='bookings'){const p=panel('Bokningsregister');const bar=toolbar(p,'status',(q,s)=>table(['Referens / kontakt','Destination','Upplevelse','Period','Gäster','Värde','Status','Åtgärd'],locationRows(data.bookings).filter(r=>match(r,q)&&(!s||r.status===s)).map(r=>[multiline(r.ref,r.contact_name,r.contact_email,r.contact_phone,r.note),locName(r.destination),r.service_name,r.start_date+' – '+r.end_date,r.guests,bookingValue(r),status(r.status),actionButtons(r,'booking')])));bar.append(button('Exportera CSV',()=>csv('villa-gemina-bokningar',['Referens','Destination','Namn','E-post','Telefon','Upplevelse','Start','Slut','Gäster','EUR','Status'],locationRows(data.bookings).map(r=>[r.ref,locName(r.destination),r.contact_name,r.contact_email,r.contact_phone,r.service_name,r.start_date,r.end_date,r.guests,r.total_cents/100,statuses[r.status]]))));p.append(note('Visar de senaste 500 bokningarna. Slutdatum för boende avser utcheckning.'));root.append(p);return;}
  if(tab==='customers'){const p=panel('Kunder');const bar=toolbar(p,'search',q=>table(['Namn','Kontakt','Språk','Bokningar','Ordrar','Anteckningar','Åtgärd'],data.customers.filter(r=>match(r,q)).map(r=>[r.name,multiline(r.email,r.phone),r.language.toUpperCase(),r.booking_count,r.order_count,r.notes,button('Redigera',()=>edit('Redigera kund',[{key:'name',label:'Namn',value:r.name},{key:'email',label:'E-post',type:'email',value:r.email},{key:'phone',label:'Telefon',value:r.phone,required:false},{key:'language',label:'Språk',value:r.language,options:[['sv','Svenska'],['en','Engelska'],['es','Spanska']]},{key:'notes',label:'Anteckningar',value:r.notes,type:'textarea',full:true,required:false}],'customer-save',v=>({...v,id:r.id})))])));bar.append(button('Ny kund',()=>edit('Ny kund',[{key:'name',label:'Namn'},{key:'email',label:'E-post',type:'email'},{key:'phone',label:'Telefon',required:false},{key:'language',label:'Språk',value:'sv',options:[['sv','Svenska'],['en','Engelska'],['es','Spanska']]},{key:'notes',label:'Anteckningar',type:'textarea',full:true,required:false}],'customer-save',v=>v),'small-btn primary'),button('Exportera CSV',()=>csv('villa-gemina-kunder',['Namn','E-post','Telefon','Språk','Bokningar','Ordrar'],data.customers.map(r=>[r.name,r.email,r.phone,r.language,r.booking_count,r.order_count]))));p.append(note('Visar de senaste 500 kontakterna. Kunduppgifter är skyddade av inloggningen.'));root.append(p);return;}
  if(tab==='orders'){const p=panel('Orderregister');const bar=toolbar(p,'status',(q,s)=>table(['Referens / kontakt','Destination','Varor','Leverans / plocklista','Värde','Status','Åtgärd'],locationRows(data.orders).filter(r=>match(r,q)&&(!s||r.status===s)).map(r=>[multiline(r.ref,r.contact_name,r.contact_email,r.contact_phone,r.note),locName(r.destination),multiline(...r.items.map(i=>i.quantity+' × '+i.name)),multiline(shippingAddress(r),...(r.allocations||[]).map(a=>locName(a.site)+' · '+a.quantity+' × '+a.product_id)),orderValue(r),status(r.status),actionButtons(r,'order')])));bar.append(button('Exportera CSV',()=>csv('villa-gemina-bestallningar',['Referens','Destination','Kund','E-post','Leverans','Varor EUR','Frakt EUR','Status'],locationRows(data.orders).map(r=>[r.ref,locName(r.destination),r.contact_name,r.contact_email,shippingAddress(r),r.total_cents/100,r.shipping_cents==null?'':r.shipping_cents/100,statuses[r.status]]))));p.append(note('Visar de senaste 500 ordrarna.'));root.append(p);return;}
+ if(tab==='purchasing'){renderPurchasing(root);return;}
  if(tab==='products'){const p=panel('Produktregister');p.append(button('Ny produkt',()=>productEdit({}), 'small-btn primary'));p.append(table(['Produkt','Kategori','Gårdsbutik','Pris','Lager Priego','Lager Caravaca','Aktiv','Åtgärd'],data.products.map(r=>[multiline(r.name_sv,r.id),r.category,({priego:'Priego',caravaca:'Caravaca',both:'Båda'}[retailById[r.id]?.where]||'Båda'),euro(r.price_cents),r.stock??'Ej inventerat',r.stock_caravaca??'Ej inventerat',r.active?'Ja':'Nej',button('Redigera',()=>productEdit(r))])));p.append(note('Tomt lagersaldo = ännu inte inventerat. Ange faktisk kvantitet innan du bekräftar en order.'));root.append(p);return;}
  if(tab==='services'){const p=panel('Bokningsbara tjänster');p.append(table(['Tjänst','Pris','Enhet','Aktiv','Åtgärd'],data.services.filter(r=>!r.id.startsWith('castrum-')).map(r=>[r.name_sv,euro(r.price_cents),({package:'per person / paket',night:'per plats / natt',person:'per person',family:'per familj'})[r.unit],r.active?'Ja':'Nej',button('Redigera',()=>edit(r.name_sv,[{key:'price',label:'Pris (€)',type:'number',value:r.price_cents/100,min:0,step:0.01},{key:'active',label:'Aktiv tjänst',type:'checkbox',value:r.active}],'service-save',v=>({id:r.id,price_cents:Math.round(Number(v.price)*100),active:v.active})))])));root.append(p);const c=panel('Kapacitet');c.append(table(['Destination','Resurs','Kapacitet','Åtgärd'],data.resources.filter(r=>r.id!=='castrum').map(r=>[r.id.startsWith('caravaca-')?destinationNames.caravaca:destinationNames.priego,r.name,r.capacity,button('Ändra',()=>edit('Ändra kapacitet',[{key:'capacity',label:'Kapacitet',type:'number',value:r.capacity,min:0,max:10000,step:1}],'capacity-save',v=>({id:r.id,capacity:Number(v.capacity)})))])));c.append(note('Kapaciteten är en preliminär planeringsgräns. Justera efter verkligt tillstånd och bemanning.'));root.append(c);return;}
  if(tab==='finance'){finance(root);return;}
@@ -60,3 +61,80 @@ function finance(root){const project=data.project;const p=panel('Månadsutfall')
  s.append(note('Utgår från den tidigare Priego-kalkylen, utan det pausade aktivitetsområdet. Samma grundkoncept används i Caravaca men platsens faktiska markhyra, tillstånd, bemanning och kostnader behöver verifieras. Beloppen är per plats, inte summan av två etableringar. Resultat och kassaflöde måste räknas om innan budgeten används.'),
  table(['Månadsscenario','Bruttointäkter utan pausade aktiviteter','Kostnader exkl. direkta materialkostnader för pausad aktivitet'],project.scenarios.map(r=>[({Low:'Låg',Base:'Bas',High:'Hög'})[r.name],euro((r.receipts-r.revenues[4])*100),euro((r.cost-r.costs[5])*100)])),
  table(['Investering','Preliminär budget'],[...project.capital.filter(([k])=>!k.includes('Castrum')).map(([k,n])=>[k,euro(n*100)]),['Reserv (oförändrad)',euro(project.contingency*100)],['Lager / deposition',euro(project.stockDeposit*100)],['Rörelsekapital (oförändrat)',euro(project.workingCapital*100)],['Preliminärt kapitalbehov',euro((project.totalFunding-pausedCapital)*100)]]));root.append(s);}
+
+const stages={lead:'Begär offert',requested:'Offert begärd',quoted:'Offert mottagen',agreed:'Avtalat pris'};
+function externalLink(url,label){
+ const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+}
+function editPurchase(p,r){
+ const numeric=(key,label,value,max)=>({key,label,value:value==null?'':value/100,type:'number',min:0,max,step:0.01,required:false});
+ const cents=v=>v===''?null:Math.round(Number(v)*100);
+ edit(p.name_sv+' · '+euro(p.price_cents),[
+  {key:'supplier',label:'Leverantör',value:r.supplier,full:true},
+  {key:'contact',label:'Kontaktuppgifter',value:r.contact,full:true,required:false},
+  {key:'stage',label:'Inköpsstatus',value:r.stage,options:Object.entries(stages)},
+  numeric('cost','Inköp per säljenhet exkl. moms (€)',r.cost_cents,1000000),
+  numeric('extra','Infrakt och emballage per enhet exkl. moms (€)',r.extra_cents,1000000),
+  numeric('vat','Moms i butikens pris (%)',r.vat_bp,100),
+  {key:'notes',type:'textarea',label:'Offertnummer, förpackning, minimiorder och giltighet',full:true,value:r.notes,required:false}
+ ],'purchase-save',v=>({id:p.id,supplier:v.supplier,contact:v.contact,stage:v.stage,cost_cents:cents(v.cost),extra_cents:cents(v.extra)??0,vat_bp:cents(v.vat),notes:v.notes}));
+}
+function renderPurchasing(root){
+ const {suppliers,entries,checked}=data.sourcing;
+ const saved=new Map(data.purchases.map(r=>[r.product_id,r]));
+ const all=data.products.map(p=>{
+  const lead=entries[p.id]||{},s=suppliers[lead.key];
+  const r=saved.get(p.id)??{supplier:s?.name||'',contact:[s?.phone,s?.email].filter(Boolean).join(' · '),stage:'lead',extra_cents:0};
+  const net=r.vat_bp==null?null:p.price_cents/(1+r.vat_bp/10000);
+  const profit=net==null||r.cost_cents==null?null:net-r.cost_cents-r.extra_cents;
+  const margin=profit==null||!net?null:profit/net*100;
+  return {p,r,s,lead,net,profit,margin};
+ });
+ const box=panel('Inköp per säljenhet'),stats=el('div',null,'metrics');
+ const priced=all.filter(x=>x.r.cost_cents!=null);
+ stats.append(metric('Produkter',all.length),metric('Föreslagna leverantörer',Object.keys(suppliers).length),metric('Offert eller avtal',priced.length),metric('Utan inköpspris',all.length-priced.length));
+ root.append(stats,box);
+ box.append(note('Offentliga priser kontrollerade '+checked+'. De gäller angiven förpackning och kan avse andra varianter. De används aldrig som avtalade inköpspriser.'),
+ note('Marginal = (försäljning exkl. moms − inköp − infrakt och emballage) / försäljning exkl. moms. Ange moms och inköp för att se marginal. Ändra försäljningspris i Butik & lager.'));
+ const target=el('input');target.type='number';target.min=0;target.max=100;target.step=1;target.value=35;
+ const control=el('label','Kalkylmål i % (simulering) ');control.append(target);
+ const phase=el('select');phase.setAttribute('aria-label','Inköpsstatus');
+ for(const [k,v] of [['','Alla statusar'],...Object.entries(stages),['loss','Negativ marginal']])phase.add(new Option(v,k));
+ let visible=[];
+ const bar=toolbar(box,'search',q=>{
+  visible=all.filter(({p,r,s,lead,margin})=>(!phase.value||(phase.value==='loss'?margin!=null&&margin<0:r.stage===phase.value))&&[p,r,s,lead.reference].some(x=>x&&match(x,q)));
+  return table(['Produkt','Leverantör / kontakt','Offentlig jämförelse','Försäljning','Inköp exkl. moms','Bruttovinst / marginal','Maxinköp vid mål','Offert'],visible.map(({p,r,s,lead,net,profit,margin})=>{
+   const vendor=multiline(r.supplier||'Ej vald',r.contact);
+   if(s){
+    vendor.append(externalLink(s.url,'Källa · '+s.name+' · '+s.town));
+    if(r.supplier===s.name)vendor.append(button('Offerttext på spanska',()=>requestPrices(s,all.filter(x=>x.s===s&&x.r.supplier===s.name&&x.p.active&&x.r.stage!=='agreed'||x.p.id===p.id))));
+   }
+   const ref=lead.reference,benchmark=ref?multiline(euro(ref.cents),ref.label):el('span','Saknas');
+   if(ref)benchmark.append(externalLink(ref.url,'Priskälla'));
+   const quote=multiline(stages[r.stage],r.updated_at?date(r.updated_at):'',r.notes);
+   quote.append(button('Redigera',()=>editPurchase(p,r)));
+   const max=net==null||!target.value||!target.validity.valid?null:Math.floor(net*(1-Number(target.value)/100)-r.extra_cents);
+   return [multiline(p.name_sv,p.id,lead.note),vendor,benchmark,multiline(euro(p.price_cents),net==null?'Moms saknas':euro(net)+' netto'),
+    multiline(r.cost_cents==null?'Offert saknas':euro(r.cost_cents),r.extra_cents?'Tillkommer '+euro(r.extra_cents):''),
+    profit==null?'—':multiline(euro(profit),margin==null?'—':margin.toFixed(1)+' %'),max==null?'Ange moms':euro(max),quote];
+  }));
+ });
+ const search=bar.querySelector('input');search.placeholder='Sök vara, leverantör, ort eller vin';
+ phase.onchange=target.oninput=()=>search.oninput();
+ bar.append(phase,control,button('Exportera urval',()=>csv('villa-gemina-inkop',['Produkt','Leverantör','Kontakt','Status','Pris EUR','Moms %','Nettoinköp EUR','Omkostnad EUR','Vinst EUR','Marginal %','Källa','Jämförelse EUR','Förpackning','Priskälla','Anteckning'],visible.map(({p,r,s,profit,margin,lead})=>[p.name_sv,r.supplier,r.contact,stages[r.stage],p.price_cents/100,r.vat_bp==null?'':r.vat_bp/100,r.cost_cents==null?'':r.cost_cents/100,r.extra_cents/100,profit==null?'':(profit/100).toFixed(2),margin==null?'':margin.toFixed(2),s?.url,lead.reference?lead.reference.cents/100:'',lead.reference?.label,lead.reference?.url,r.notes]))));
+}
+
+function requestPrices(s,rows){
+ const form=$('editor-form');form.replaceChildren();message('editor-message');
+ $('editor-title').textContent='Offertunderlag · '+s.name;
+ const body=el('textarea',null,'full');body.rows=16;body.setAttribute('aria-label','Spansk offertförfrågan');
+ body.value=['Buenos días,','', 'En Villa Gemina estamos preparando una tienda de productos gastronómicos con venta en finca y por internet. Nos gustaría conocer su tarifa profesional para reventa de los siguientes productos o alternativas de su catálogo:', '',
+ ...rows.map(({p,lead})=>'• '+p.name_es+(retailById[p.id]?.description.es.match(/^([0-9]+ (?:ml|g)) · /)?.[1]?' · '+retailById[p.id].description.es.split(' · ')[0]:'')),
+ '', '¿Podrían indicarnos el precio neto sin IVA, el IVA aplicable, el peso o volumen por unidad, las unidades por caja, el pedido mínimo, los descuentos por volumen y la vigencia de la oferta?',
+ 'Nos interesa también conocer los portes y plazos a Priego de Córdoba y Caravaca de la Cruz, la disponibilidad, las fichas técnicas, los alérgenos, la caducidad y las condiciones de conservación y reventa en línea.',
+ '', 'Muchas gracias,','Villa Gemina'].join('\n');
+ form.onsubmit=e=>e.preventDefault();
+ form.append(el('div',[s.phone,s.email].filter(Boolean).join(' · '),'full'),body,button('Markera text',()=>{body.focus();body.select()}));
+ if(s.email)form.append(button('Öppna e-postutkast',()=>{location.href='mailto:'+s.email+'?subject='+encodeURIComponent('Villa Gemina — solicitud de tarifa profesional')+'&body='+encodeURIComponent(body.value)}));
+ $('editor').showModal();
+}

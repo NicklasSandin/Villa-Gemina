@@ -14,7 +14,7 @@ async function body(req){
 }
 const mutations={
  'booking-status':store.setBookingStatus,'booking-quote':store.quoteBooking,'shipping-quote':store.quoteShipping,'order-status':store.setOrderStatus,'customer-save':store.saveCustomer,
- 'product-save':store.saveProduct,'service-save':store.saveService,'capacity-save':store.saveCapacity,
+ 'purchase-save':store.savePurchase,'product-save':store.saveProduct,'service-save':store.saveService,'capacity-save':store.saveCapacity,
  'finance-add':store.addFinance,'finance-delete':store.deleteFinance
 };
 export function makeHandler({getDb=database,configured=hasDatabase,env=process.env}={}){
