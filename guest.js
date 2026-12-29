@@ -1,5 +1,5 @@
 import {sections} from './data/deli.js';
-import {retailById,euCountries,productForDestination} from './data/retail.js';
+import {displayName,retailById,euCountries,productForDestination} from './data/retail.js';
 import {menus,culinaryUI} from './data/culinary.js';
 import {culinaryPhoto} from './culinary-ui.js';
 import {destinations,destinationUI,destinationFromURL,destinationLink,selectDestination} from './data/destinations.js';
@@ -14,19 +14,35 @@ Object.assign(dictionary.en,{location:'Destination',aboutLocation:'Discover this
 Object.assign(dictionary.es,{location:'Destino',aboutLocation:'Descubre este destino',footnote:'Proyecto en desarrollo · Andalucía y Murcia, España · Sin pago en línea',shopTitle:'Los sabores locales de Villa Gemina',priceRequest:'Precio a consultar'});
 Object.assign(dictionary.sv,{location:'Destination',aboutLocation:'Upptäck destinationen',footnote:'Projekt under utveckling · Andalusien och Murcia, Spanien · Ingen onlinebetalning',shopTitle:'Villa Geminas lokala smaker',priceRequest:'Pris på förfrågan'});
 const shopLabels={
+ cart:['Your basket','Tu cesta','Din varukorg'],
+ request:['Add to basket','Añadir a la cesta','Lägg i varukorgen'],
+ sendOrder:['Request a quote','Solicitar presupuesto','Begär offert'],
+ costNote:['Shipping is quoted separately. No payment now.','El envío se presupuesta aparte. No pagas ahora.','Frakt tillkommer enligt offert. Du betalar inget nu.'],
+ pickupNote:['Collection by arrangement only.','Recogida solo con confirmación previa.','Avhämtning efter överenskommelse.'],
+ limit:['Maximum 100 items per request.','Máximo 100 unidades por solicitud.','Högst 100 varor per förfrågan.'],
+ adjust:['Check quantities and stock for this delivery method.','Revisa las cantidades y las existencias para esta forma de entrega.','Kontrollera antal och lager för det valda leveranssättet.'],
+ restored:['Your basket has changed. Please check quantities and prices.','Tu cesta ha cambiado. Revisa las cantidades y los precios.','Varukorgen har ändrats. Kontrollera antal och priser.'],
+ remove:['Remove','Eliminar','Ta bort'],
+ added:['In basket','En la cesta','I varukorgen'],
+ deli:['Delicatessen','Despensa','Skafferi'],
+ bakery:['Bakery','Panadería','Bageri'],
+ postalError:['Check the country and postal code.','Revisa el país y el código postal.','Kontrollera land och postnummer.'],
+ detailsError:['Check your contact and delivery details.','Revisa tus datos de contacto y entrega.','Kontrollera kontakt- och leveransuppgifterna.'],
+ outdated:['The price or availability has changed. Reload the page to review your basket.','Han cambiado los precios o las existencias. Recarga la página para revisar la cesta.','Priset eller lagersaldot har ändrats. Ladda om sidan och granska varukorgen.'],
+ 
  wineInfo:['Wine selection for adults. Bottle size, vintage, price and delivery eligibility are confirmed individually.','Selección para adultos. Confirmamos formato, añada, precio y posibilidad de envío en cada caso.','Vin för vuxna. Vi bekräftar flaskstorlek, årgång, pris och leveransmöjlighet individuellt.'],
  verifyAge:['I meet the legal age for buying wine where I live. Age and delivery conditions will be checked before confirmation.','Tengo la edad legal para comprar vino en mi lugar de residencia. Se comprobarán la edad y el envío antes de confirmar.','Jag har uppnått åldersgränsen för vinköp där jag bor. Ålder och leveransvillkor kontrolleras innan ordern bekräftas.'],
  clearFilters:['Clear filters','Quitar filtros','Rensa filter'],
 
  shopTitle:['Villa Gemina deli','La despensa de Villa Gemina','Villa Geminas delikatessbutik'],
- shopIntro:['Mix specialities from Córdoba and Murcia in one basket. We deliver across the EU by arrangement. Prices are indicative. Only the farm shops have different ranges.','Combina especialidades de Córdoba y Murcia en una cesta. Envíos a toda la UE previa confirmación. Precios orientativos. Solo las tiendas físicas tienen surtidos diferentes.','Blanda delikatesser från Córdoba och Murcia i samma korg. Vi erbjuder leverans i hela EU efter bekräftelse. Priserna är preliminära. Bara de fysiska gårdsbutikerna har olika sortiment.'],
- search:['Search products','Buscar productos','Sök produkter'],range:['Farm shop range','Surtido de finca','Gårdsbutikens sortiment'],
+ shopIntro:['Choose specialities from Córdoba and Murcia. Send a non-binding request and we’ll check availability and delivery to your EU address.','Elige especialidades de Córdoba y Murcia. Envíanos una solicitud sin compromiso y comprobaremos la disponibilidad y el envío a tu dirección en la UE.','Välj delikatesser från Córdoba och Murcia. Be om en offert så kontrollerar vi tillgång och leverans till din adress inom EU.'],
+ search:['Search products','Buscar productos','Sök efter produkter'],range:['Farm shop range','Surtido por tienda','Gårdsbutikens sortiment'],
  method:['Delivery method','Forma de entrega','Leveranssätt'],shipping:['EU delivery','Envío a la UE','Leverans inom EU'],collect:['Collect at selected farm','Recoger en la finca seleccionada','Hämta på vald gård'],
  country:['EU country','País de la UE','EU-land'],street:['Street and number','Calle y número','Gatuadress och nummer'],postcode:['Postal code','Código postal','Postnummer'],city:['City','Localidad','Ort'],
- freight:['We confirm stock, food information, transport conditions and postage with you before acceptance. No online payment.','Confirmamos existencias, información alimentaria, transporte y gastos de envío contigo antes de aceptar. Sin pago en línea.','Vi stämmer av lager, livsmedelsinformation, transportvillkor och fraktkostnad med dig innan vi godkänner ordern. Ingen onlinebetalning.'],
+ freight:['Some products may ship directly from the producer in separate parcels. Before you decide, we confirm stock, ingredients, allergens, delivery times and the full price including shipping.','Algunos productos pueden llegar directamente del productor en paquetes separados. Antes de que decidas, confirmamos existencias, ingredientes, alérgenos, plazos y el precio total con envío.','Vissa varor kan skickas direkt från producenten i separata paket. Innan du bestämmer dig bekräftar vi tillgång, ingredienser, allergener, leveranstid och totalpris inklusive frakt.'],
  total:['Goods subtotal','Subtotal de productos','Varusumma'],future:['In development · our own range','En estudio · elaboración propia','På idéstadiet · eget sortiment'],
- ideas:['Berry preserves, dried mushrooms, wild boar ham and game bird pâté are ideas for future batches. These are not yet for sale.','Estudiamos confituras de frutos del bosque, setas secas, jamón de jabalí y paté de aves de caza. Aún no están a la venta.','Vi utforskar bärsylt, torkad svamp, vildsvinsskinka och paté på viltfågel. Produkterna är ännu inte till salu.'],
- localOnly:['Choose EU delivery for this basket or remove products outside the selected farm range.','Elige envío a la UE o retira los artículos que no se recogen en esta finca.','Välj EU-leverans för den här korgen eller ta bort varor som inte kan hämtas på vald gård.'],
+ ideas:['Berry preserves, dried mushrooms, wild boar ham and game bird pâté are ideas for future batches. These are not yet for sale.','Estudiamos confituras de frutos del bosque, setas secas, jamón de jabalí y paté de aves de caza. Aún no están a la venta.','Vi överväger att erbjuda bärsylt, torkad svamp, vildsvinsskinka och paté på viltfågel. Produkterna är ännu inte till salu.'],
+ localOnly:['Choose EU delivery for this basket or remove products outside the selected farm range.','Elige envío a la UE o retira los artículos que no se recogen en esta finca.','Välj EU-leverans för den här korgen eller ta bort varor som inte kan hämtas på den valda gården.'],
  none:['No matching products','Sin resultados','Inga matchande produkter']
 };
 if(page==='shop')for(const [key,values] of Object.entries(shopLabels))['en','es','sv'].forEach((l,i)=>dictionary[l][key]=values[i]);
@@ -34,7 +50,10 @@ function shippingFields(){
  const shipping=$('method').value==='shipping';
  $('address').hidden=!shipping;$('collect').hidden=shipping;$('pickup-date').disabled=shipping;
  $('address').querySelectorAll('input,select').forEach(n=>n.disabled=!shipping);
- $('postal').required=$('country').value!=='IE';
+ const code=$('country').value;
+ $('postal').required=code!=='IE';
+ $('postal').pattern=code==='SE'?'[0-9]{3} ?[0-9]{2}':code==='ES'?'(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3}':'[A-Za-z0-9][A-Za-z0-9 \\-]{0,11}';
+ $('postal').placeholder=code==='SE'?'123 45':code==='ES'?'28001':'';
 }
 function countries(){
  const names=new Intl.DisplayNames([lang],{type:'region'}),country=$('country'),selected=country.value||'ES';
@@ -45,7 +64,7 @@ const wrongFarm=()=>page==='shop'&&$('method').value==='pickup'&&[...cart.keys()
 let preferredProduct=new URL(location.href).searchParams.get('product')||'',preferredCategory=new URL(location.href).searchParams.get('category')||'',preferredMenu=new URL(location.href).searchParams.get('menu')||'',destination=destinationFromURL(),initialService=new URL(location.href).searchParams.get('service')||'',route=new URL(location.href).searchParams.get('route')||'',loadSeq=0;
 let lang='en';try{const l=localStorage.getItem('villa-language');if(dictionary[l])lang=l}catch{}
 const tr=k=>dictionary[lang][k]||dictionary.en[k]||k;
-const localized=item=>item['name_'+lang]||item.name_en;
+const localized=item=>displayName(item['name_'+lang]||item.name_en,lang);
 const loc=x=>x?.[lang]||x?.en||'';
 const money=cents=>new Intl.NumberFormat({en:'en-IE',es:'es-ES',sv:'sv-SE'}[lang],{style:'currency',currency:'EUR'}).format(cents/100);
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -53,8 +72,39 @@ const addDays=(day,n)=>{const date=new Date(day+'T00:00:00Z');date.setUTCDate(da
 const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!=null)n.textContent=value;return n;};
 const form=$('guest-form'),submit=form.querySelector('[type=submit]'),message=$('form-message');
 let catalog={ready:false,services:[],products:[]},loaded=false,submitting=false,key=crypto.randomUUID(),cart=new Map(),done=false;
+const basketKey='vg-basket-v1';
+const countItems=()=>[...cart.values()].reduce((sum,n)=>sum+n,0);
+const localPickup=()=>page==='shop'&&$('method').value==='pickup';
+const stockFor=p=>localPickup()?p['stock_'+destination+'_local']:p.stock;
+const capacity=p=>localPickup()&&!productForDestination(p.id,destination)?0:Math.min(20,stockFor(p)??20);
+const invalidBasket=()=>[...cart].some(([id,n])=>{const p=catalog.products.find(x=>x.id===id);return !p||n>capacity(p)});
+function saveBasket(){
+ try{
+  if(!cart.size){sessionStorage.removeItem(basketKey);return;}
+  sessionStorage.setItem(basketKey,JSON.stringify([...cart].map(([id,n])=>[id,n,catalog.products.find(x=>x.id===id)?.price_cents])));
+ }catch{}
+}
+function restoreBasket(){
+ try{
+  const rows=JSON.parse(sessionStorage.getItem(basketKey)||'[]');
+  if(!Array.isArray(rows))return;
+  let changed=false;
+  for(const row of rows.slice(0,100)){
+   if(!Array.isArray(row))continue;
+   const [id,n,price]=row,p=catalog.products.find(x=>x.id===id);
+   if(!p||!Number.isInteger(n)||n<1||cart.has(id)){changed=true;continue;}
+   const qty=Math.min(n,20,p.stock??20,100-countItems());
+   if(qty>0)cart.set(id,qty);
+   if(qty!==n||price!==p.price_cents)changed=true;
+  }
+  if(changed)setMessage(tr('restored'),'error');
+  saveBasket();
+ }catch{}
+}
 function setMessage(text,style){message.textContent=text;message.className='form-message'+(style?' '+style:'');}
 function renderLocale(){
+ document.title=tr(page==='shop'?'shopTitle':'bookingTitle')+' | Villa Gemina';
+ document.querySelector('.service-banner img').alt='';
  document.documentElement.lang=lang;syncLocationLinks();document.querySelectorAll('[data-i]').forEach(n=>n.textContent=tr(n.dataset.i));document.querySelectorAll('[data-lang]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.lang===lang)));
  if(!loaded)$('service-status').textContent=tr('loading');else if(!catalog.ready)$('service-status').textContent=tr('notReady');else $('service-status').textContent='';
  if(page==='booking')renderSelect();else {countries();renderShop();}updateButton();
@@ -73,13 +123,20 @@ function updateQuote(){
  const date=$('visit-date').value,ndays=s.unit==='package'?s.nights:s.unit==='night'?Number(nights.value):0;
  $('end-date').textContent=date&&ndays>0?tr('departure')+' '+addDays(date,ndays):'';
 }
-function cartAdd(id,delta){const p=catalog.products.find(p=>p.id===id);if(!p)return;const next=(cart.get(id)||0)+delta;if(next<=0)cart.delete(id);else if(next<=Math.min(p.stock??20,20))cart.set(id,next);key=crypto.randomUUID();done=false;setMessage('');renderShop();}
+function cartAdd(id,delta){
+ if(submitting)return;
+ const p=catalog.products.find(p=>p.id===id);if(!p)return;
+ const next=(cart.get(id)||0)+delta;
+ if(delta>0&&(next>capacity(p)||countItems()>=100))return;
+ if(next<=0)cart.delete(id);else cart.set(id,next);
+ key=crypto.randomUUID();done=false;setMessage('');saveBasket();renderShop();
+}
 function renderShop(){
  const root=$('product-grid'),lines=$('cart-lines');root.replaceChildren();lines.replaceChildren();const category=$('filter').value;
  const label=id=>sections[id]?.[['en','es','sv'].indexOf(lang)]||id;
  const filter=$('filter');
  const custom=[...new Set(catalog.products.filter(p=>!retailById[p.id]).map(p=>p.category))];
- filter.replaceChildren(new Option(tr('all'),'all'),...Object.keys(sections).map(k=>new Option(label(k),k)),new Option('Pistrinum','Pistrinum'),new Option('Mercatus','Mercatus'),...custom.filter(x=>!['Mercatus','Pistrinum'].includes(x)).map(x=>new Option(x,'custom:'+x)));
+ filter.replaceChildren(new Option(tr('all'),'all'),...Object.keys(sections).map(k=>new Option(label(k),k)),new Option(tr('bakery'),'Pistrinum'),new Option(tr('deli'),'Mercatus'),...custom.filter(x=>!['Mercatus','Pistrinum'].includes(x)).map(x=>new Option(x,'custom:'+x)));
  filter.value=category||'all';
  const matches=p=>category==='all'||(category==='wine'?retailById[p.id]?.wine:retailById[p.id]?.section===category||p.category===category||'custom:'+p.category===category);
  const hasWine=[...cart.keys()].some(id=>retailById[id]?.wine);
@@ -87,25 +144,35 @@ function renderShop(){
  if(!hasWine)$('adult').checked=false;
  const clean=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const query=clean($('search').value.trim()),range=$('range').value;
- for(const p of catalog.products.filter(p=>matches(p)&&(range==='all'||productForDestination(p.id,range))&&clean([p.name_sv,p.name_es,p.name_en,label(retailById[p.id]?.section),retailById[p.id]?.wine?'vin vino wine':'',loc(retailById[p.id]?.description)].join(' ')).includes(query))){
+ for(const p of catalog.products.filter(p=>matches(p)&&(range==='all'||productForDestination(p.id,range))&&clean([localized(p),p.name_sv,p.name_es,p.name_en,label(retailById[p.id]?.section),retailById[p.id]?.wine?'vin vino wine':'',loc(retailById[p.id]?.description)].join(' ')).includes(query))){
  const info=retailById[p.id],card=el('article','product-card');card.id='sku-'+p.id;if(p.id===preferredProduct)card.classList.add('featured-product');
  const photo=culinaryPhoto(info?.photo,lang,localized(p));if(photo)card.append(photo);
  const group=el('div','product-card-heading');group.append(el('span','product-category',label(info?.section)||p.category));if(info&&info.where!=='both')group.append(el('span','product-region',info.where==='priego'?'Priego':'Caravaca'));card.append(group,el('h3','',localized(p)));if(info)card.append(el('p','product-description',loc(info.description)));
- card.append(el('p','product-price',money(p.price_cents)),el('p','product-availability',p.stock===null?tr('available'):p.stock===0?tr('outOfStock'):tr('inStock')+' '+p.stock));const add=el('button','btn dark',tr('request'));add.type='button';add.disabled=!catalog.ready||p.stock===0||(cart.get(p.id)||0)>=Math.min(p.stock??20,20);add.addEventListener('click',()=>cartAdd(p.id,1));card.append(add);root.append(card);}
+ const stock=stockFor(p),n=cart.get(p.id)||0;
+ const unavailable=localPickup()&&!productForDestination(p.id,destination);
+ const labelText=unavailable?tr('shipping'):stock==null?tr('available'):stock===0?tr('outOfStock'):tr('inStock')+' '+stock;
+ card.append(el('p','product-price',money(p.price_cents)),el('p','product-availability',labelText));
+ const add=el('button','btn dark',n?tr('added')+' · '+n+'   +':tr('request'));
+ add.type='button';add.disabled=!catalog.ready||n>=capacity(p)||countItems()>=100;
+ add.addEventListener('click',()=>cartAdd(p.id,1));card.append(add);root.append(card);}
  $('matches').textContent=root.children.length+' / '+catalog.products.length;
  $('wine-note').hidden=!hasWine&&!catalog.products.some(p=>retailById[p.id]?.wine&&$('sku-'+p.id));
  document.querySelectorAll('[data-group]').forEach(b=>{b.textContent=label(b.dataset.group);b.setAttribute('aria-pressed',String(category===b.dataset.group))});
  let total=0;
- for(const [id,qty] of cart){const p=catalog.products.find(x=>x.id===id);if(!p)continue;total+=p.price_cents*qty;const row=el('div','cart-line'),description=el('div');description.append(el('p','',localized(p)),el('p','fine',money(p.price_cents*qty)));const controls=el('div','cart-controls');for(const delta of [-1,1]){if(delta===1)controls.append(el('span','',qty));const button=el('button','',delta===-1?'−':'+');button.type='button';button.setAttribute('aria-label',(delta===-1?'− ':'+ ')+localized(p));button.disabled=delta===1&&qty>=Math.min(p.stock??20,20);button.addEventListener('click',()=>cartAdd(id,delta));controls.append(button);}row.append(description,controls);lines.append(row);}
+ for(const [id,qty] of cart){const p=catalog.products.find(x=>x.id===id);if(!p)continue;total+=p.price_cents*qty;const row=el('div','cart-line'),description=el('div');description.append(el('p','',localized(p)),el('p','fine',qty+' × '+money(p.price_cents)+' = '+money(p.price_cents*qty)));const controls=el('div','cart-controls');for(const delta of [-1,1]){if(delta===1)controls.append(el('span','',qty));const button=el('button','',delta===-1?'−':'+');button.type='button';button.setAttribute('aria-label',(delta===-1?'− ':'+ ')+localized(p));button.disabled=delta===1&&(qty>=capacity(p)||countItems()>=100);button.addEventListener('click',()=>cartAdd(id,delta));controls.append(button);}const remove=el('button','remove-item',tr('remove'));remove.type='button';remove.onclick=()=>cartAdd(id,-qty);description.append(remove);
+ if(qty>capacity(p))description.append(el('p','error',tr('adjust')));
+ row.append(description,controls);lines.append(row);}
  if(loaded&&!root.children.length)root.append(el('p','fine',tr('none')));
- $('jump').textContent=tr('cart')+' · '+money(total);$('jump').hidden=!cart.size;
+ $('shipping-summary').textContent=tr(localPickup()?'pickupNote':'costNote');
+ if(countItems()>=100)lines.append(el('p','fine',tr('limit')));
+ $('jump').textContent=tr('cart')+' ('+countItems()+')'+' · '+money(total);$('jump').hidden=!cart.size;
  if(wrongFarm())lines.append(el('p','error',tr('localOnly')));
  if(!cart.size)lines.append(el('p','fine',tr('empty')));$('cart-total').textContent=money(total);updateButton();
 }
-function updateButton(){submit.disabled=wrongFarm()||submitting||done||!catalog.ready||(page==='shop'&&!cart.size)||(page==='booking'&&!catalog.services.length);submit.textContent=submitting?tr('sending'):tr(page==='booking'?'sendBooking':'sendOrder');}
+function updateButton(){submit.disabled=wrongFarm()||submitting||done||!catalog.ready||(page==='shop'&&(!cart.size||invalidBasket()))||(page==='booking'&&!catalog.services.length);submit.textContent=submitting?tr('sending'):tr(page==='booking'?'sendBooking':'sendOrder');}
 async function loadCatalog(){
  const seq=++loadSeq;const selected=destination;loaded=false;catalog={ready:false,services:[],products:[]};renderLocale();
- try{const r=await fetch('/api/gemina?action=catalog&destination='+encodeURIComponent(selected),{cache:'no-store'});if(!r.ok)throw Error('catalog');const result=await r.json();if(seq!==loadSeq)return;catalog=result;}
+ try{const r=await fetch('/api/gemina?action=catalog&destination='+encodeURIComponent(selected),{cache:'no-store'});if(!r.ok)throw Error('catalog');const result=await r.json();if(seq!==loadSeq)return;catalog=result;if(page==='shop'&&catalog.ready)restoreBasket();}
  catch{if(seq!==loadSeq)return;catalog.ready=false;setMessage(tr('error'),'error');}finally{if(seq===loadSeq){loaded=true;renderLocale();if(page==='shop'&&preferredProduct){ const card=$('sku-'+preferredProduct);if(card)card.scrollIntoView({block:'center',behavior:'instant'}); }}}
 }
 function syncLocationLinks(){
@@ -136,13 +203,17 @@ form.addEventListener('submit',async event=>{
  event.preventDefault();if(!form.reportValidity()||submit.disabled)return;const values=Object.fromEntries(new FormData(form));
  const data={destination,name:values.name,email:values.email,phone:values.phone||'',note:values.note||'',consent:values.consent==='on',language:lang,request_key:key};
  if(page==='booking')Object.assign(data,{service_id:values.service_id,start_date:values.start_date,guests:Number($('guests').value),nights:Number($('nights').value)});
- else Object.assign(data,{adult_confirmed:values.adult==='on',fulfillment_method:values.fulfillment_method,shipping_address:values.shipping_address,shipping_country:values.shipping_country,shipping_postcode:values.shipping_postcode,shipping_city:values.shipping_city,pickup_date:values.pickup_date||null,items:[...cart].map(([product_id,quantity])=>({product_id,quantity}))});
- submitting=true;$('destination-select').disabled=true;setMessage('');updateButton();
+ else Object.assign(data,{adult_confirmed:values.adult==='on',fulfillment_method:values.fulfillment_method,shipping_address:values.shipping_address,shipping_country:values.shipping_country,shipping_postcode:values.shipping_postcode,shipping_city:values.shipping_city,pickup_date:values.pickup_date||null,items:[...cart].map(([product_id,quantity])=>({product_id,quantity,price_cents:catalog.products.find(p=>p.id===product_id).price_cents}))});
+ submitting=true;$('destination-select').disabled=true;form.inert=true;setMessage('');updateButton();
  try{
   const r=await fetch('/api/gemina?action='+(page==='booking'?'booking':'order'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  const result=await r.json();if(!r.ok)throw Error(result.error||tr('error'));
+  const result=await r.json();if(!r.ok){
+   const msg=result.error||'';
+   if(page==='shop')throw Error(tr(/postal code/i.test(msg)?'postalError':r.status===409||/available at this/.test(msg)?'outdated':r.status===400?'detailsError':'error'));
+   throw Error(r.status===400?tr('invalid'):tr('error'));
+  }
   done=true;setMessage(tr('pending')+' '+result.ref+' · '+tr(page==='shop'?'total':'finalTotal')+' '+(page==='booking'&&data.service_id==='motor-tour'&&result.total_cents===0?tr('priceRequest'):money(result.total_cents)),'success');
-  form.reset();if(page==='shop'){cart.clear();countries();renderShop();}else updateQuote();
- }catch(e){setMessage(e.message,'error');}finally{submitting=false;$('destination-select').disabled=false;updateButton();}
+  form.reset();if(page==='shop'){cart.clear();saveBasket();countries();renderShop();}else updateQuote();message.scrollIntoView({block:'nearest'});
+ }catch(e){setMessage(e instanceof TypeError||e instanceof SyntaxError?tr('error'):e.message,'error');}finally{form.inert=false;submitting=false;$('destination-select').disabled=false;updateButton();}
 });
 renderLocale();loadCatalog();

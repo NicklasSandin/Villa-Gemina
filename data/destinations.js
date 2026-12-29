@@ -7,13 +7,13 @@ export const destinationLink=(path,id)=>{const selected=selectDestination(id);re
 const l=(en,es,sv)=>({en,es,sv});
 export const destinationUI={
  choose:l('Choose your destination','Elige tu destino','Välj din destination'),
- concept:l('One Villa Gemina concept. Two different settings.','Un mismo concepto Villa Gemina. Dos entornos diferentes.','Ett Villa Gemina-koncept. Två olika miljöer.'),
+ concept:l('Explore Villa Gemina in Andalusia and Murcia.','Descubre Villa Gemina en Andalucía y Murcia.','Upptäck Villa Gemina i Andalusien och Murcia.'),
  selected:l('Selected destination','Destino seleccionado','Vald destination'),
  history:l('History & places to discover','Historia y lugares por descubrir','Historia och platser att upptäcka'),
  tourism:l('Official visitor information','Información turística oficial','Officiell turistinformation'),
  rides:l('Motorcycle journeys','Rutas en moto','Motorcykelturer'),
  routesIntro:l('Bring your own motorcycle and explore the countryside at your own pace. Proposed routes can be adapted to weather, riding experience and road conditions. Ask us about a guided ride; price and availability on request.','Trae tu propia moto y explora el entorno a tu ritmo. Las rutas propuestas se adaptan al clima, la experiencia y las carreteras. Consulta una ruta guiada; precio y disponibilidad bajo petición.','Ta med egen motorcykel och upptäck landsbygden i din egen takt. Turförslagen anpassas efter väder, körvana och vägförhållanden. Fråga oss om en guidad tur; pris och tillgänglighet på förfrågan.'),
- quoteRide:l('Request a motorcycle tour','Solicitar una ruta en moto','Förfrågan om MC-tur'),
+ quoteRide:l('Request a motorcycle tour','Solicitar una ruta en moto','Fråga om en motorcykeltur'),
  source:l('Official information','Información oficial','Officiell information'),
  plan:l('Proposed destination · Exact site and opening subject to confirmation','Destino propuesto · Ubicación exacta y apertura pendientes de confirmación','Planerad destination · Exakt plats och öppning ännu inte bekräftade'),
  destination:l('Destination','Destino','Destination'),

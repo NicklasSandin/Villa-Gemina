@@ -15,7 +15,7 @@ export const deli={
   "product-cheese",
   "Cut slim wedges and balance the salt with a sliver of quince.",
   "Corta cuñas finas y contrasta la sal con un poco de membrillo.",
-  "Skär tunna kilar och låt en klick kvitten lyfta ostens sälta."
+  "Skär tunna kilar och låt en klick kvittenmarmelad lyfta ostens sälta."
  ],
  "ham": [
   "meat",
@@ -71,14 +71,14 @@ export const deli={
   "deli-7",
   "Sweet figs, honey and crunchy walnuts are made for a wedge of aged sheep cheese.",
   "Higos dulces, miel y nueces crujientes para acompañar un buen queso curado.",
-  "Söta fikon, honung och knapriga valnötter gör varje skiva till en liten ostbricka med lagrad fårost."
+  "Söta fikon, honung och knapriga valnötter passar fint till lagrad fårost."
  ],
  "panis-artolaganus": [
   "bread",
   "deli-5_1",
   "Tear this soft olive oil loaf into pieces and swirl through black olive spread.",
   "Parte este pan tierno de aceite y pásalo por una crema de aceituna negra.",
-  "Ett mjukt olivoljebröd att riva i bitar och dra genom en skål svart olivkräm."
+  "Ett mjukt olivoljebröd att riva i bitar och dra genom en skål med svart olivkräm."
  ],
  "honey": [
   "honey",
@@ -99,7 +99,7 @@ export const deli={
   "product-almonds",
   "Roasting brings out their sweetness. Scatter over peppers or snack by the handful.",
   "El tueste realza el dulzor. Pícalas sobre pimientos o tómalas a puñados.",
-  "Rostningen lyfter mandelns sötma. Grovhacka över paprika eller ät direkt ur skålen."
+  "Rostningen lyfter mandelns sötma. Grovhacka mandlarna och strö dem över grillad paprika eller ät dem direkt ur skålen."
  ],
  "herb-mix": [
   "spice",
@@ -225,7 +225,7 @@ export const deli={
   "deli-105",
   "Honey and almonds add sweet crunch to plain yoghurt or a bowl of fresh figs.",
   "Miel y almendras para dar un toque crujiente al yogur o a los higos frescos.",
-  "Honung och mandel ger söt crunch till naturell yoghurt eller en skål färska fikon."
+  "Honungsrostade mandlar ger sötma och krispighet till naturell yoghurt eller en skål färska fikon."
  ],
  "caravaca-heritage-box": [
   "gift",

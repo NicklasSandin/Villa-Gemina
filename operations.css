@@ -27,3 +27,13 @@
 .funding-view .toolbar input{max-width:100%;box-sizing:border-box}
 .funding-view .toolbar a,.funding-view .panel>a{color:#754326;text-decoration:underline}
 .funding-view .panel section{border-top:1px solid #dedacf;padding-top:.75rem}
+
+/* Keep the delivery conditions visible alongside the subtotal. */
+.shipping-summary{margin:0 0 18px;border-left:3px solid var(--gold);padding-left:10px}
+.remove-item{font:inherit;font-size:13px;background:none;border:0;text-decoration:underline;color:#754326;padding:5px 0;cursor:pointer}
+.cart-controls button:disabled,.product-card button:disabled{cursor:not-allowed;opacity:.6}
+.shop-layout>div,.shop-cart,.shop-layout form,.shop-layout .form-grid{min-width:0}
+.cart-line>div:first-child{min-width:0;overflow-wrap:anywhere}
+.shop-cart .cart-controls{flex-shrink:0}
+#form-message{scroll-margin-block:105px 16px}
+@media(max-width:600px){.shop-cart .cart-controls button{width:38px;height:38px}.shop-layout .shop-top select{width:100%}.shop-top label{width:100%}.shop-cart{scroll-margin-top:120px}}

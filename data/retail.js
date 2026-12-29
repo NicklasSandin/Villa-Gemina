@@ -73,7 +73,7 @@ const basic=[
  p('cheese','both','Mercatus',900,l('Regional cheese · 250 g','Queso regional · 250 g','Regional ost · 250 g'),l('Selection varies by location.','Selección según destino.','Sortiment varierar efter plats.'),'product-cheese'),
  p('ham','both','Mercatus',625,l('Serrano ham · 150 g','Jamón serrano · 150 g','Serranoskinka · 150 g'),l('Sealed sliced cured ham.','Jamón curado en lonchas envasado.','Förpackad lufttorkad skinka.')),
  p('saffron','both','Mercatus',480,l('Saffron · 0.5 g','Azafrán · 0,5 g','Saffran · 0,5 g'),l('Packaged saffron; supplier and origin to be confirmed.','Azafrán envasado; origen y proveedor a confirmar.','Förpackad saffran; ursprung och leverantör bekräftas.'),'food-saffron'),
- p('gift','both','Mercatus',2395,l('Regional gift box','Caja regalo regional','Regional presentlåda'),l('A selection of local-style delicacies.','Selección de Delicias regionales.','Ett urval av regionalt inspirerade delikatesser.'))
+ p('gift','both','Mercatus',2395,l('Regional gift box','Caja regalo regional','Regional presentlåda'),l('A selection of local-style delicacies.','Selección de delicias regionales.','Ett urval av regionalt inspirerade delikatesser.'))
 ];
 import {deli,wines} from './deli.js';
 for(const [id,region,price,name,section,photo,en,es,sv] of wines){
@@ -105,3 +105,29 @@ export const productForDestination=(id,destination)=>!retailById[id]||retailById
 export const retailFor=destination=>retailItems.filter(p=>productForDestination(p.id,destination));
 
 export const euCountries='AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ');
+
+// Apply copy corrections to legacy catalogue labels as well as the site previews.
+// Keep operator-edited names and all product IDs and prices intact.
+const revisedNames=new Map([
+ ['Calasparrarris · 1 kg','Ris från Calasparra · 1 kg'],
+ ['Picudoolja','Olivolja av sorten Picudo'],
+ ['Hojiblancaolivolja','Olivolja av sorten Hojiblanca'],
+ ['Aceite Hojiblanca','Aceite de oliva hojiblanca'],
+ ['Kvittenmarmelad · 250 g','Kvittenpasta · 250 g'],
+ ['6 × Spanska frukostkakor','Magdalenas · 6 st.'],
+ ['6 × Magdalenas','Magdalenas · 6 unidades'],
+ ['6 × Spanish breakfast cakes','Magdalenas · 6 Spanish breakfast cakes'],
+
+ ['Sheep milk torta · ≈ 600 g','Sheep’s milk cheese · approx. 600 g'],
+ ['Torta på fårmjölk · ≈ 600 g','Torta av fårmjölk · cirka 600 g'],
+ ['Heraldikkakor med honung · sex st','Honungskakor med sköldmotiv · 6 st.'],
+ ['Caja picnic peregrina · una','Pícnic del peregrino · una persona'],
+ ['Andalusian saffron · 0.5 g','Saffron · 0.5 g'],
+ ['Azafrán andaluz · 0,5 g','Azafrán · 0,5 g'],
+ ['Andalusiskt saffran · 0,5 g','Saffran · 0,5 g']
+]);
+export function displayName(name,lang){
+ const label=revisedNames.get(name)??name;
+ return lang==='sv'?label.replace(/ · sex st$/,' · 6 st.'):lang==='en'&&label==='Pan del peregrino'?'Pilgrim bread':label;
+}
+for(const p of retailItems)for(const lang of ['en','es','sv'])p['name_'+lang]=displayName(p['name_'+lang],lang);

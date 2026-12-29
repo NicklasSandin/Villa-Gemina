@@ -22,7 +22,7 @@ export async function getCatalog(db,location='priego'){
  return {
   destination:dest,
   services:await rows(db,"SELECT id,name_en,name_es,name_sv,price_cents,unit,max_guests,nights FROM vg_services WHERE active=true AND id NOT LIKE 'castrum-%' ORDER BY id"),
-  products:await rows(db,`SELECT id,name_en,name_es,name_sv,category,price_cents,stock+stock_caravaca AS stock,active FROM vg_products WHERE active=true ORDER BY category,id`)
+  products:await rows(db,`SELECT id,name_en,name_es,name_sv,category,price_cents,stock+stock_caravaca AS stock,stock AS stock_priego_local,stock_caravaca AS stock_caravaca_local,active FROM vg_products WHERE active=true ORDER BY category,id`)
  };
 }
 export async function createBooking(db,body){
@@ -61,6 +61,8 @@ export async function createOrder(db,body){
   if(existing){if(existing.contact_email!==person.email||existing.destination!==dest)conflict('Request identifier already used.');return {ref:existing.ref,status:existing.status,total_cents:existing.total_cents};}
   const available=await rows(c,'SELECT * FROM vg_products WHERE id=ANY($1::text[]) AND active=true ORDER BY id',[[...desired.keys()]]);
   if(available.length!==desired.size||!delivery&&available.some(p=>!productForDestination(p.id,dest)))bad('A selected product is not available at this destination.');
+  const requestedPrices=new Map(body.items.map(line=>[line.product_id,line.price_cents]));
+  if(available.some(p=>requestedPrices.get(p.id)!==undefined&&requestedPrices.get(p.id)!==p.price_cents))conflict('Catalogue price changed.');
   if(available.some(p=>retailById[p.id]?.wine)&&body.adult_confirmed!==true)bad('Confirm legal age for wine requests.');
   // A request never charges money or reserves stock. Stock is checked again at confirmation.
   let total=0;for(const p of available){const qty=desired.get(p.id);const availableQty=delivery?(p.stock==null||p.stock_caravaca==null?null:p.stock+p.stock_caravaca):p[stockColumn];if(availableQty!=null&&qty>availableQty)conflict('Requested quantity is currently unavailable.');total+=p.price_cents*qty;}
@@ -107,9 +109,15 @@ export async function setOrderStatus(db,body){
  return transaction(db,async c=>{
   const order=await one(c,'SELECT * FROM vg_orders WHERE id=$1 FOR UPDATE',[id]);if(!order)missing();
   if(!allowedTransition('order',order.status,status))conflict('This status change is not permitted.');
+  const direct=body.direct===true;
+  if(direct&&(!order.delivery||status!=='confirmed'))bad('Direktleverans gäller bara leveransorder som ska bekräftas.');
+  if(status==='fulfilled'&&order.allocations?.some(a=>a.site==='supplier')){
+   const tracking=text(body.tracking,'Sändningsreferens',{min:2,max:600});
+   await c.query('UPDATE vg_orders SET delivery=$2 WHERE id=$1',[id,JSON.stringify({...order.delivery,tracking})]);
+  }
   if(status==='confirmed'||(status==='cancelled'&&order.status==='confirmed')){
    if(status==='confirmed'&&order.delivery&&order.shipping_cents==null)conflict('Ange överenskommen frakt före bekräftelse.');
-   const lines=await rows(c,'SELECT product_id,quantity FROM vg_order_items WHERE order_id=$1 ORDER BY product_id',[id]);
+   const lines=await rows(c,'SELECT product_id,quantity,price_cents FROM vg_order_items WHERE order_id=$1 ORDER BY product_id',[id]);
    const catalog=await rows(c,'SELECT id,stock AS priego,stock_caravaca AS caravaca,active FROM vg_products WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE',[lines.map(l=>l.product_id)]);
    const allocations=[];
    if(status==='confirmed'){
@@ -117,6 +125,21 @@ export async function setOrderStatus(db,body){
      if(body.wine_verified!==true)conflict('Kontrollera ålder och leveransvillkor för vin.');
      await audit(c,'order:wine-verified',id);
     }
+    if(direct){
+     if(body.shipping_cents!==order.shipping_cents)conflict('Fraktbeloppet har ändrats. Uppdatera ordern.');
+     if(body.verified!==true)bad('Bekräfta leveransvillkoren först.');
+     const reference=text(body.reference,'Leverantörsreferens',{min:2,max:600});
+     const deals=await rows(c,'SELECT * FROM vg_purchasing WHERE product_id=ANY($1::text[]) ORDER BY product_id FOR UPDATE',[lines.map(l=>l.product_id)]);
+     for(const [i,line] of lines.entries()){
+      const deal=deals.find(d=>d.product_id===line.product_id);
+      if(!catalog[i]?.active||!deal||deal.stage!=='agreed'||!deal.supplier?.trim()||!deal.cost_cents||deal.vat_bp==null)
+       conflict('Kontrollera aktiv vara, avtal, inköpspris och moms för '+line.product_id);
+      if(deal.supplier!==body.suppliers?.[line.product_id])conflict('Leverantören har ändrats. Uppdatera ordern.');
+      if(line.price_cents<minimumPrice(deal))conflict('Varumarginalen understiger 35 % för '+line.product_id);
+      allocations.push({site:'supplier',supplier:deal.supplier,product_id:line.product_id,quantity:line.quantity,reference});
+     }
+     await audit(c,'order:direct',id);
+    }else{
     const sites=order.delivery?['priego','caravaca']:[order.destination];
     const single=sites.find(site=>lines.every((line,i)=>catalog[i][site]>=line.quantity));
     for(const [i,line] of lines.entries()){
@@ -129,12 +152,14 @@ export async function setOrderStatus(db,body){
      }
      if(needed)conflict('Insufficient verified stock for '+product.id);
     }
+    }
     await c.query('UPDATE vg_orders SET allocations=$2 WHERE id=$1',[id,JSON.stringify(allocations)]);
    }else{
     // Legacy confirmed pickups predate allocation records.
     allocations.push(...(order.allocations??lines.map(line=>({...line,site:order.destination}))));
    }
    for(const a of allocations){
+    if(a.site==='supplier')continue;
     const col=a.site==='priego'?'stock':'stock_caravaca';
     const result=await c.query(`UPDATE vg_products SET ${col}=${col}+$2,updated_at=now() WHERE id=$1 AND ${col} IS NOT NULL`,[a.product_id,status==='confirmed'?-a.quantity:a.quantity]);
     if(!result.rowCount)conflict('Verify inventory before changing this order.');

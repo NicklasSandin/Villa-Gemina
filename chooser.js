@@ -4,9 +4,11 @@ import {photoCredit} from './media.js';
 const legacy=new URL(location.href).searchParams.get('destination');
 if(destinationIds.includes(legacy))location.replace(legacy+'.html'+location.hash);
 const copyExtra={
+ skip:{en:'Skip to content',es:'Saltar al contenido',sv:'Hoppa till innehållet'},
+ shop:{en:'Shop delicacies →',es:'Visitar la tienda →',sv:'Till delikatessbutiken →'},
  region:{en:'VILLA GEMINA · SPAIN',es:'VILLA GEMINA · ESPAÑA',sv:'VILLA GEMINA · SPANIEN'},
  enter:{en:'Explore destination →',es:'Descubrir el destino →',sv:'Upptäck destinationen →'},
- plan:{en:'Proposed destinations · Exact sites and opening subject to confirmation',es:'Destinos propuestos · Ubicaciones exactas y apertura pendientes de confirmación',sv:'Planerade destinationer · Exakta platser och öppning ännu inte bekräftade'},
+ plan:{en:'Proposed destinations · Exact sites and opening subject to confirmation',es:'Destinos propuestos · Ubicaciones exactas y apertura pendientes de confirmación',sv:'Planerade destinationer · Exakta platser och öppningsdatum är ännu inte bekräftade'},
  footer:{en:'Proposed rural hospitality project · Andalucía & Murcia, Spain · Requests only · No online payment.',es:'Proyecto de turismo rural · Andalucía y Murcia, España · Solo solicitudes · Sin pago en línea.',sv:'Planerat landsbygdsprojekt · Andalusien och Murcia, Spanien · Förfrågningar · Ingen onlinebetalning.'},
  admin:{en:'Staff sign-in',es:'Acceso del personal',sv:'Personalinloggning'}
 };

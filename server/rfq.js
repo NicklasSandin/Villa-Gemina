@@ -40,6 +40,7 @@ function letter(v,reminder){
  '',reminder?'¿Han podido revisar nuestra solicitud de oferta? Agradeceríamos su respuesta cuando les sea posible.':'En Villa Gemina estamos preparando una tienda de productos gastronómicos para venta en finca y por internet. Nos gustaría conocer sus condiciones de suministro para los siguientes artículos.',
  '',...v.items.map(x=>'• '+x.label),'',
  '¿Podrían indicar el precio neto sin IVA, el formato y las unidades por caja, el pedido mínimo, los descuentos por volumen y la vigencia de la oferta?',
+ '¿Ofrecen envío directo al consumidor con embalaje neutro? Indiquen países y códigos postales admitidos, pedido mínimo, coste por paquete, seguimiento, plazos, actualización de existencias y gestión de daños y devoluciones. Incluyan ingredientes, alérgenos y requisitos de transporte en frío, si procede.',
  'Indiquen también el origen, los plazos y los portes a Priego de Córdoba y a Caravaca de la Cruz por separado. Nos interesan las condiciones de reventa, conservación y caducidad.',
  '', 'Pueden responder a este correo o utilizar el enlace privado al final del mensaje. Esta consulta no constituye un pedido.',
  '', 'Muchas gracias,','Villa Gemina'].join('\n');
