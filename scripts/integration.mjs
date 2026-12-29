@@ -1,3 +1,4 @@
+import {calculatePurchase} from '../data/pricing.js';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {randomUUID} from 'node:crypto';
@@ -22,21 +23,25 @@ async function call(action,body,expected=200,{origin='https://villa.test',auth=t
  const json=await result.json();assert.equal(result.status,expected,action+': '+JSON.stringify(json));if(result.headers.has('set-cookie'))cookie=result.headers.get('set-cookie').split(';')[0];return json;
 }
 const health=await call('health');assert.equal(health.ready,true);assert.equal(health.adminConfigured,true);
-const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(catalogue.services.length,11);assert.ok(!catalogue.services.some(s=>s.id.startsWith('castrum-')));assert.ok(catalogue.services.some(s=>s.id==='motor-tour'));assert.equal(catalogue.products.length,82);assert.equal(catalogue.ready,true);
+const catalogue=await call('catalog',undefined,200,{auth:false});assert.equal(catalogue.services.length,11);assert.ok(!catalogue.services.some(s=>s.id.startsWith('castrum-')));assert.ok(catalogue.services.some(s=>s.id==='motor-tour'));assert.equal(catalogue.products.length,94);assert.equal(catalogue.ready,true);
 await call('admin',undefined,401);await call('login',{email,password:'incorrect'},401);
 await call('login',{email,password},403,{origin:'https://other.test'});
 await call('login',{email,password});assert.match(cookie,/^__Host-vg_session=/);assert.equal((await call('session')).email,email);
 assert.equal(verifyPassword(getConfig({ADMIN_EMAIL:email,ADMIN_PASSWORD_HASH:hashPassword(password)}),password),true);
 const from=addDays(today(),25);
 const procurement=await call('admin');
-assert.equal(Object.keys(procurement.sourcing.entries).length,82);
+assert.equal(Object.keys(procurement.sourcing.entries).length,94);
 for(const p of catalogue.products){
  const lead=procurement.sourcing.entries[p.id];
  assert.ok(procurement.sourcing.suppliers[lead.key].phone);
  assert.equal(p.cost_cents,undefined);
+ assert.equal(p.estimate,undefined);
+ const e=lead.estimate;assert.ok(Number.isInteger(e.cents)&&e.cents>0&&e.basis&&e.url.startsWith("https://"),p.id);
+ const calc=calculatePurchase(p,{extra_cents:e.extra},e);assert.ok(calc.estimated&&Number.isFinite(calc.margin));
 }
 assert.ok(!catalogue.sourcing);
 const quote={id:'oil',supplier:'Test supplier',contact:'test@example.invalid',cost_cents:450,extra_cents:50,vat_bp:1000,stage:'quoted',notes:'test'};
+const override=calculatePurchase({price_cents:1100},quote,procurement.sourcing.entries.oil.estimate);assert.ok(!override.estimated);assert.equal(Math.round(override.profit),500);
 await call('purchase-save',quote,401,{auth:false});
 await call('purchase-save',{...quote,cost_cents:null},400);
 await call('purchase-save',{...quote,cost_cents:-1},400);
@@ -102,7 +107,7 @@ assert.equal((await call('admin')).products.find(x=>x.id==='oil').stock_caravaca
 
 // Destination-specific products use the persistent catalogue and existing admin workflow.
 const c2=await call('catalog&destination=caravaca',undefined,200,{auth:false});
-assert.equal(c2.products.length,82);assert.ok(c2.products.some(p=>p.id==='caravaca-rice'));assert.ok(c2.products.some(p=>p.id==='priego-turrolate'));
+assert.equal(c2.products.length,94);assert.ok(c2.products.some(p=>p.id==='caravaca-rice'));assert.ok(c2.products.some(p=>p.id==='priego-turrolate'));
 assert.ok(catalogue.products.some(p=>p.id==='priego-turrolate'));assert.ok(catalogue.products.some(p=>p.id==='caravaca-rice'));
 const newSku={...contact,request_key:randomUUID(),destination:'caravaca',items:[{product_id:'caravaca-rice',quantity:2}]};
 await call('order',{...newSku,destination:'priego'},400,{ip:'retail-new'});
@@ -158,7 +163,7 @@ assert.equal((await lq("SELECT stock FROM vg_products WHERE id='oil'")).rows[0].
 assert.equal((await lq("SELECT capacity FROM vg_resources WHERE id='villa'")).rows[0].capacity,7);
 assert.equal((await lq("SELECT price_cents FROM vg_services WHERE id='villa'")).rows[0].price_cents,49900);
 assert.equal((await lq("SELECT price_cents FROM vg_products WHERE id='caravaca-rice'")).rows[0].price_cents,650);
-assert.equal((await lq("SELECT count(*)::int AS total FROM vg_products")).rows[0].total,82);
+assert.equal((await lq("SELECT count(*)::int AS total FROM vg_products")).rows[0].total,94);
 await legacy.close();
 await pg.close();
 console.log('PASS: PostgreSQL schema, seed, login/logout, origin protection, request idempotency, server-side prices, availability, independent destination stock/capacity, tour quotes, retired services, CRM, finance and fail-closed configuration.');

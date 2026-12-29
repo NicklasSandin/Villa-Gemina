@@ -15,6 +15,7 @@ const entries = [
   'route-map.js',
   'media.js',
   'data/photos.js',
+  'data/pricing.js',
   'data/routes.js',
   'data/all-routes.js',
   'data/routes-priego.js',

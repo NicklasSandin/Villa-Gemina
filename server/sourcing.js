@@ -365,8 +365,8 @@ export const sourcing={
       "key": "5",
       "reference": {
         "label": "Alfajor 1 kg, kontrollera aktuellt pris",
-        "cents": 1600,
-        "url": "https://confiteriaespejo.es/producto/alfajor-2/"
+        "cents": 1650,
+        "url": "https://confiteriaespejo.es/tienda/"
       }
     },
     "caravaca-pilgrim-bread": {
@@ -716,3 +716,104 @@ export const sourcing={
     }
   }
 };
+
+Object.assign(sourcing.entries, {
+  "caravaca-cordiales": {
+    "key": "5",
+    "reference": {
+      "cents": 825,
+      "label": "Cordiales med mandel 500 g",
+      "url": "https://confiteriaespejo.es/tienda/"
+    }
+  },
+  "caravaca-cacahuete": {
+    "key": "5",
+    "reference": {
+      "cents": 725,
+      "label": "Cordiales med jordnötter 500 g",
+      "url": "https://confiteriaespejo.es/tienda/"
+    }
+  },
+  "caravaca-magdalenas": {
+    "key": "5",
+    "reference": {
+      "cents": 250,
+      "label": "Spanska frukostkakor 6 ×",
+      "url": "https://confiteriaespejo.es/tienda/"
+    }
+  },
+  "caravaca-cabello": {
+    "key": "5",
+    "reference": {
+      "cents": 625,
+      "label": "Bakverk med kanderad pumpa 500 g",
+      "url": "https://confiteriaespejo.es/tienda/"
+    }
+  },
+  "caravaca-pelado": {
+    "key": "11",
+    "reference": {
+      "cents": 2909,
+      "label": "12 × Hela skalade tomater 670 g",
+      "url": "https://tienda.conservasorquidea.es/shop"
+    }
+  },
+  "caravaca-romana": {
+    "key": "11",
+    "reference": {
+      "cents": 4091,
+      "label": "12 × Kronärtskockor med stjälk på romerskt vis 420 g",
+      "url": "https://tienda.conservasorquidea.es/shop"
+    }
+  },
+  "priego-sin-azucar": {
+    "key": "18",
+    "reference": {
+      "cents": 218,
+      "label": "Kvittenpasta utan tillsatt socker 350 g",
+      "url": "https://tienda.membrillosanlorenzo.es/es/10-dulce-de-membrillo-calidad-primera"
+    }
+  },
+  "priego-porciones": {
+    "key": "18",
+    "reference": {
+      "cents": 300,
+      "label": "Kvittenpasta i portionsbitar 170 g",
+      "url": "https://tienda.membrillosanlorenzo.es/es/10-dulce-de-membrillo-calidad-primera"
+    }
+  },
+  "priego-milflores": {
+    "key": "57",
+    "reference": {
+      "cents": 4600,
+      "label": "4 × Blomhonung från Subbética 1 kg (ordinarie pris)",
+      "url": "https://www.verdemiel.es/es/70-miel-cruda"
+    }
+  },
+  "priego-romero": {
+    "key": "4",
+    "reference": {
+      "cents": 700,
+      "label": "Fårost med rosmarin ≈ 360 g",
+      "url": "https://www.losbalanchares.es/categoria-producto/oveja/"
+    }
+  },
+  "priego-torta": {
+    "key": "4",
+    "reference": {
+      "cents": 1600,
+      "label": "Torta på fårmjölk ≈ 600 g",
+      "url": "https://www.losbalanchares.es/categoria-producto/oveja/"
+    }
+  },
+  "priego-vinagre-px": {
+    "key": "16",
+    "reference": {
+      "cents": 780,
+      "label": "Pedro Ximénez-vinäger 375 ml",
+      "url": "https://www.tiendaalvear.es/top-ventas/45-vinagre-al-pedro-ximenez.html"
+    }
+  }
+});
+import { estimates } from './estimates.js';
+for(const [id,estimate] of Object.entries(estimates)) sourcing.entries[id].estimate=estimate;
