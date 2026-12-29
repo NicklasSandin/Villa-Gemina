@@ -20,3 +20,10 @@
 .town-cards a{display:block;margin-top:12px;font-weight:bold;color:#594129}
 .town-cards a:first-of-type{background:#374934;color:white;padding:12px;text-decoration:none}
 .admin-panel details{border-bottom:1px solid #d2cbb9;padding:15px 0}.admin-panel summary{cursor:pointer;font-weight:bold}.admin-panel details p{max-width:74ch;line-height:1.6}
+
+#admin-content .funding-view{overflow-wrap:anywhere;min-width:0}
+.funding-view textarea{width:100%;box-sizing:border-box;padding:1rem;font:inherit;line-height:1.55}
+.funding-view .toolbar{flex-wrap:wrap;margin:1rem 0}
+.funding-view .toolbar input{max-width:100%;box-sizing:border-box}
+.funding-view .toolbar a,.funding-view .panel>a{color:#754326;text-decoration:underline}
+.funding-view .panel section{border-top:1px solid #dedacf;padding-top:.75rem}

@@ -1,3 +1,4 @@
+import {fundingPlan} from '../server/funding.js';
 import {dashboard,dispatch,answer,closeRequest} from '../server/rfq.js';
 import {meeting,archive} from '../server/meetings.js';
 
@@ -48,6 +49,8 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     return json(await answer(db,await body(req),cfg.secret));
    }
    const current=await session(db,req,cfg);
+   if(action==='funding'&&method==='GET')return json({plan:await fundingPlan(db)});
+   if(action==='funding'&&method==='POST')return json(await fundingPlan(db,await body(req)),201);
    if(method==='GET'&&action==='rfq')return json(await dashboard(db,env));
    if(method==='POST'&&action==='rfq-send'){
     await rateLimit(db,req,cfg,'rfq-send',90);

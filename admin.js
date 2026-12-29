@@ -3,7 +3,7 @@ import {calculatePurchase,floor35,minimumPrice,negotiationGap} from './data/pric
 import {retailById} from './data/retail.js';
 import {destinationNames} from './data/destinations.js';
 const $=id=>document.getElementById(id);
-let data=null,tab=location.hash==='#project'?'project':'overview',filter='',statusFilter='',busy=false,seq=0,locationFilter='all';
+let data=null,tab=location.hash==='#funding'?'funding':location.hash==='#project'?'project':'overview',filter='',statusFilter='',busy=false,seq=0,locationFilter='all';
 const locName=id=>destinationNames[id]||(id==='shared'?'Gemensamt':'Priego de Córdoba');
 const locationRows=rows=>locationFilter==='all'?rows:rows.filter(r=>(r.destination||'priego')===locationFilter);
 const bookingValue=r=>r.service_id==='motor-tour'&&Number(r.total_cents)===0?'Pris på förfrågan':euro(r.total_cents);
@@ -12,8 +12,8 @@ const euro=n=>new Intl.NumberFormat('sv-SE',{style:'currency',currency:'EUR'}).f
 const date=s=>s?String(s).slice(0,10):'—';
 const statuses={pending:'Förfrågan',confirmed:'Bekräftad',completed:'Genomförd',fulfilled:'Expedierad',declined:'Avböjd',cancelled:'Avbokad'};
 const categories={'Lodging':'Boende','Camping':'Camping','Shop':'Butik','Bakery':'Bageri','Experiences':'Upplevelser','Other income':'Övriga intäkter','Food & supplies':'Mat och förbrukning','Staff':'Personal','Rent':'Arrende','Utilities':'Drift','Marketing':'Marknadsföring','Insurance':'Försäkring','Maintenance':'Underhåll','Equipment':'Utrustning','Permits':'Tillstånd','Other expense':'Övriga kostnader'};
-const names={offers:'Offertcenter',project:'Projekt & kommunmöten',purchasing:'Leverantörer & inköp',overview:'Översikt',bookings:'Bokningar',customers:'Kundregister',orders:'Beställningar',products:'Butik & lager',services:'Priser & kapacitet',finance:'Ekonomi',audit:'Aktivitetslogg'};
-const subtitles={offers:'Spanska förfrågningar, svar och prissättning',project:'Välj kommun och öppna ett separat fönster innan du delar skärmen.',purchasing:'Kandidater för offert. Kontrollera artikel, vikt, minimiorder och leveransvillkor före inköp.',overview:'Verksamhetens aktuella läge',bookings:'Förfrågningar måste bekräftas manuellt. Kapacitet kontrolleras vid bekräftelse.',customers:'Kontakter från boknings- och orderförfrågningar.',orders:'Kontrollera produktinformation, leveransvillkor och eventuell kylkedja. Stäm av frakt och totalpris med kunden före bekräftelse. Ingen onlinebetalning.',products:'Ändra sortiment, försökspriser och verkligt lagersaldo.',services:'Priser i EUR och delad kapacitet för bokningsbara resurser.',finance:'Planerat och faktiskt utfall hålls separat från obetalda förfrågningar.',audit:'De senaste 50 administrativa ändringarna.'};
+const names={funding:'Bidrag & finansiering',offers:'Offertcenter',project:'Projekt & kommunmöten',purchasing:'Leverantörer & inköp',overview:'Översikt',bookings:'Bokningar',customers:'Kundregister',orders:'Beställningar',products:'Butik & lager',services:'Priser & kapacitet',finance:'Ekonomi',audit:'Aktivitetslogg'};
+const subtitles={funding:'Priego de Córdoba och Almedinilla · Planering 2027 · Underlag 30 december 2026',offers:'Spanska förfrågningar, svar och prissättning',project:'Välj kommun och öppna ett separat fönster innan du delar skärmen.',purchasing:'Kandidater för offert. Kontrollera artikel, vikt, minimiorder och leveransvillkor före inköp.',overview:'Verksamhetens aktuella läge',bookings:'Förfrågningar måste bekräftas manuellt. Kapacitet kontrolleras vid bekräftelse.',customers:'Kontakter från boknings- och orderförfrågningar.',orders:'Kontrollera produktinformation, leveransvillkor och eventuell kylkedja. Stäm av frakt och totalpris med kunden före bekräftelse. Ingen onlinebetalning.',products:'Ändra sortiment, försökspriser och verkligt lagersaldo.',services:'Priser i EUR och delad kapacitet för bokningsbara resurser.',finance:'Planerat och faktiskt utfall hålls separat från obetalda förfrågningar.',audit:'De senaste 50 administrativa ändringarna.'};
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined&&txt!==null)e.textContent=String(txt);if(cls)e.className=cls;return e;}
 function button(label,fn,cls='small-btn'){const b=el('button',label,cls);b.type='button';b.onclick=fn;return b;}
 function panel(title){const p=el('section',null,'panel admin-panel');p.append(el('h2',title));return p;}
@@ -52,6 +52,7 @@ function render(){if(!data)return;document.querySelectorAll('[data-tab]').forEac
  if(tab==='bookings'){const p=panel('Bokningsregister');const bar=toolbar(p,'status',(q,s)=>table(['Referens / kontakt','Destination','Upplevelse','Period','Gäster','Värde','Status','Åtgärd'],locationRows(data.bookings).filter(r=>match(r,q)&&(!s||r.status===s)).map(r=>[multiline(r.ref,r.contact_name,r.contact_email,r.contact_phone,r.note),locName(r.destination),r.service_name,r.start_date+' – '+r.end_date,r.guests,bookingValue(r),status(r.status),actionButtons(r,'booking')])));bar.append(button('Exportera CSV',()=>csv('villa-gemina-bokningar',['Referens','Destination','Namn','E-post','Telefon','Upplevelse','Start','Slut','Gäster','EUR','Status'],locationRows(data.bookings).map(r=>[r.ref,locName(r.destination),r.contact_name,r.contact_email,r.contact_phone,r.service_name,r.start_date,r.end_date,r.guests,r.total_cents/100,statuses[r.status]]))));p.append(note('Visar de senaste 500 bokningarna. Slutdatum för boende avser utcheckning.'));root.append(p);return;}
  if(tab==='customers'){const p=panel('Kunder');const bar=toolbar(p,'search',q=>table(['Namn','Kontakt','Språk','Bokningar','Ordrar','Anteckningar','Åtgärd'],data.customers.filter(r=>match(r,q)).map(r=>[r.name,multiline(r.email,r.phone),r.language.toUpperCase(),r.booking_count,r.order_count,r.notes,button('Redigera',()=>edit('Redigera kund',[{key:'name',label:'Namn',value:r.name},{key:'email',label:'E-post',type:'email',value:r.email},{key:'phone',label:'Telefon',value:r.phone,required:false},{key:'language',label:'Språk',value:r.language,options:[['sv','Svenska'],['en','Engelska'],['es','Spanska']]},{key:'notes',label:'Anteckningar',value:r.notes,type:'textarea',full:true,required:false}],'customer-save',v=>({...v,id:r.id})))])));bar.append(button('Ny kund',()=>edit('Ny kund',[{key:'name',label:'Namn'},{key:'email',label:'E-post',type:'email'},{key:'phone',label:'Telefon',required:false},{key:'language',label:'Språk',value:'sv',options:[['sv','Svenska'],['en','Engelska'],['es','Spanska']]},{key:'notes',label:'Anteckningar',type:'textarea',full:true,required:false}],'customer-save',v=>v),'small-btn primary'),button('Exportera CSV',()=>csv('villa-gemina-kunder',['Namn','E-post','Telefon','Språk','Bokningar','Ordrar'],data.customers.map(r=>[r.name,r.email,r.phone,r.language,r.booking_count,r.order_count]))));p.append(note('Visar de senaste 500 kontakterna. Kunduppgifter är skyddade av inloggningen.'));root.append(p);return;}
  if(tab==='orders'){const p=panel('Orderregister');const bar=toolbar(p,'status',(q,s)=>table(['Referens / kontakt','Destination','Varor','Leverans / plocklista','Värde','Status','Åtgärd'],locationRows(data.orders).filter(r=>match(r,q)&&(!s||r.status===s)).map(r=>[multiline(r.ref,r.contact_name,r.contact_email,r.contact_phone,r.note),locName(r.destination),multiline(...r.items.map(i=>i.quantity+' × '+i.name)),multiline(shippingAddress(r),...(r.allocations||[]).map(a=>locName(a.site)+' · '+a.quantity+' × '+a.product_id)),orderValue(r),status(r.status),actionButtons(r,'order')])));bar.append(button('Exportera CSV',()=>csv('villa-gemina-bestallningar',['Referens','Destination','Kund','E-post','Leverans','Varor EUR','Frakt EUR','Status'],locationRows(data.orders).map(r=>[r.ref,locName(r.destination),r.contact_name,r.contact_email,shippingAddress(r),r.total_cents/100,r.shipping_cents==null?'':r.shipping_cents/100,statuses[r.status]]))));p.append(note('Visar de senaste 500 ordrarna.'));root.append(p);return;}
+ if(tab==='funding'){const view=el('div',null,'funding-view');root.append(view);renderFunding(view);return;}
  if(tab==='project'){renderProject(root);return;}
  if(tab==='offers'){renderOffers(root,{api,data,refresh,el,button,panel,note,euro,metric,table,multiline,externalLink}).catch(e=>root.append(note(e.message)));return;}
  if(tab==='purchasing'){renderPurchasing(root);return;}
@@ -239,4 +240,95 @@ function renderProject(root){
  const archive=panel('Äldre källmaterial · för intern genomgång');
  archive.append(note('Historiska planeringsversioner. De kan innehålla utgångna aktiviteter, priser och ekonomiska antaganden. Använd mötesbladen ovan för externa möten. Originalen finns även i det offentliga kodarkivet.'),externalLink('/api/gemina?action=archive&file=dossier','Projektdossier EN / ES · PDF'),el('span',' · '),externalLink('/api/gemina?action=archive&file=kitchen','Romersk gastronomi SV · PDF'));
  root.append(archive);
+}
+
+let fundingView='Plan';
+async function renderFunding(root){
+ const p=data.project;
+ const loading=note('Hämtar underlag…');
+ root.append(loading);
+ let funding;
+ try{({plan:funding}=await api('funding'));}
+ catch(e){loading.textContent=e.message;return;}
+ if(!root.isConnected)return;
+ root.replaceChildren();
+ if(!funding){
+  const box=panel('Importera privat finansieringsunderlag');
+  const input=el('input'),status=note('');
+  input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label','Välj finansieringsfil');
+  status.setAttribute('role','status');
+  const save=button('Importera till admin',async()=>{
+   const file=input.files[0];
+   if(!file){status.textContent='Välj en JSON-fil först.';return;}
+   save.disabled=true;
+   try{
+    if(file.size>50000)throw Error('Filen är för stor.');
+    const value=JSON.parse(await file.text());
+    if(!value?.sections||!value.contacts)throw Error('Välj en finansieringsfil.');
+    await api('funding',value);
+    if(root.isConnected)renderFunding(root);
+   }catch(e){status.textContent=e instanceof SyntaxError?'Ogiltigt JSON-format.':e.message;save.disabled=false;}
+  });
+  box.append(note('Välj JSON-filen och importera en gång. Underlaget sparas i databasen för inloggade administratörer.'),input,save,status);
+  root.append(box);return;
+ }
+ const money=v=>typeof v==='number'?euro(Math.round(v*100)):v;
+ const paused=p.capital.filter(([k])=>k.includes('Castrum')).reduce((sum,[,v])=>sum+v,0);
+ const summary=el('div',null,'metrics');
+ summary.append(metric('Aktuell plan',money(p.totalFunding-paused)),metric('Full utbyggnad',money(p.totalFunding)) );
+ const warning=panel('Källor och ansökan');
+ warning.append(externalLink('https://www.gruposubbetica.com/ayudas-leader-provisional/','Läs beskedet'),el('span',' · '),
+ externalLink('https://www.juntadeandalucia.es/organismos/agriculturapescaaguaydesarrollorural/areas/desarrollo-rural/tramitacion-ayudas-dr-2023-2027/paginas/ayudas-leader-intervencion-7119-2-promotores.html','Villkor och ansökan'));
+ const nav=el('div',null,'toolbar'),body=el('div');
+ root.append(summary,warning,nav,body);
+ function show(title,description,grid){
+  const box=panel(title);
+  if(description)box.append(el('p',description));
+  if(grid)box.append(table(grid[0],grid.slice(1).map(row=>row.map(money))));
+  body.append(box);
+  return box;
+ }
+ function contacts(){
+  const box=show('Kontakter i prioritetsordning'),input=el('input'),results=el('div');
+  input.type='search'; input.placeholder='Sök organisation, ort eller uppgift';input.setAttribute('aria-label','Sök kontakt');
+  const bar=el('div',null,'toolbar');bar.append(input);box.append(bar,results);
+  function search(){
+   results.replaceChildren();
+   funding.contacts.forEach(([name,tel,email,url,task],i)=>{
+    if(![name,tel,email,task].join(' ').toLowerCase().includes(input.value.trim().toLowerCase()))return;
+    const item=el('section'),links=el('div',null,'toolbar');
+    item.append(el('h3',(i+1)+'. '+name),el('p',task),links);
+    for(const num of tel.split(' ').filter(Boolean)){
+     const a=el('a','+34 '+num.match(/.{3}/g).join(' '));a.href='tel:+34'+num;links.append(a);
+    }
+    if(email){const a=el('a',email);a.href='mailto:'+email;links.append(a);}
+    links.append(externalLink(url,'Öppna webbplats ↗'));
+    if(name==='MicroBank')links.append(externalLink('https://www.microbank.com/productos/prestamo-emprendedores-negocios.html','Företagslån'));
+    results.append(item);
+   });
+   if(!results.childElementCount)results.append(note('Ingen träff. Prova en annan sökning.'));
+  }
+  input.oninput=search;search();
+ }
+ function draft(){
+  const box=show('Spanskt mejlutkast till GDR',funding.contacts[0][2]);
+  const area=el('textarea'),status=note('');
+  area.rows=18;area.readOnly=true;area.lang='es';area.setAttribute('aria-label','Mejltext');area.value=funding.letter;
+  status.setAttribute('role','status');
+  function copy(label,value){return button(label,async()=>{
+   try{await navigator.clipboard.writeText(value);status.textContent='Kopierat.';}
+   catch{status.textContent='Markera och kopiera manuellt.';if(value===area.value)area.select();}
+  });}
+  const bar=el('div',null,'toolbar');
+  bar.append(copy('Kopiera ämne',funding.subject),copy('Kopiera text',area.value),externalLink('/api/gemina?action=archive&file=dossier','Projektunderlag EN / ES'));
+  box.append(note('Granska belopp och datum och bifoga underlaget manuellt. Inget skickas här.'),el('h3',funding.subject),bar,status,area);
+ }
+ const views=new Map([...funding.sections.map(([name,blocks])=>[name,()=>blocks.forEach(b=>show(...b))]),['Kontakter',contacts],['Mejlutkast',draft]]);
+ function select(name){
+  fundingView=name;body.replaceChildren();
+  for(const b of nav.children){b.setAttribute('aria-pressed',String(b.textContent===name));b.className=b.textContent===name?'btn':'small-btn';}
+  views.get(name)();
+ }
+ for(const name of views.keys())nav.append(button(name,()=>select(name)));
+ select(views.has(fundingView)?fundingView:funding.sections[0][0]);
 }
