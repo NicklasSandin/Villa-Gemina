@@ -34,6 +34,8 @@ function setLanguage(next){
  try{localStorage.setItem('villa-language',next)}catch{}
  all('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===next)));
  all('[data-t]').forEach(el=>{el.innerHTML=translations[next]?.[el.dataset.t]??defaultCopy.get(el.dataset.t)});
+ document.querySelector('[data-t="navShop"]').textContent={en:'Online shop',es:'Tienda online',sv:'Webbutik'}[next];
+ document.querySelector('[data-t="footerStatus"]').textContent={en:'Stays and tours are in development. The online shop is open.',es:'Estamos preparando las estancias y rutas. La tienda online está abierta.',sv:'Boende och turer är under planering. Webbutiken är öppen.'}[next];
  renderDestination(); renderProgram(); renderCulinary(destination,language,shopPrices); renderRates(); renderGallery(); renderQuoteOptions();
 }
 function make(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;}
@@ -84,7 +86,7 @@ function renderDestination(){
  byId('hero-explore').textContent=t.explore;byId('nav-rides').textContent=t.mc;byId('hero-mc').textContent=t.mc;byId('nav-package').textContent=t.package;byId('hero-focus').textContent=copy(gastronomy.focus);byId('camp-book').textContent=t.campBook;
  byId('hero-credit').replaceChildren(photoCredit(photos[destination],language));
  const detail=byId('destination-details');detail.replaceChildren(make('p',copy(place.region),'eyebrow'),make('h2',copy(place.tagline)),make('p',copy(place.description)),make('p',copy(destinationUI.plan),'fine'),link(copy(destinationUI.tourism)+' →',place.tourism,'text-link'));
- const sw=byId('destination-switch');const other=destinationIds.find(id=>id!==destination);sw.replaceChildren(link('← '+t.change,'./','text-link'),link(t.other+': '+destinations[other].name+' →',destinationLink('index.html',other),'text-link'));
+ const sw=byId('destination-switch');const other=destinationIds.find(id=>id!==destination);sw.replaceChildren(link('← '+t.change,'destinations.html','text-link'),link(t.other+': '+destinations[other].name+' →',destinationLink('index.html',other),'text-link'));
  const history=byId('history');history.replaceChildren(make('p',place.name,'eyebrow'),make('h2',copy(destinationUI.history)));const list=make('div',null,'place-grid');
  for(const [i,site] of place.places.entries()){
   const p=photos[photoIds[destination][i]],card=make('article',null,'place-card photo-place-card'),figure=make('figure',null,'site-photo'),img=make('img');

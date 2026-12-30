@@ -29,3 +29,43 @@
 .heritage-walk article,.care-note{border-top:1px solid #b7ae96;padding-top:18px}
 .heritage-walk h4{font:normal 24px Georgia;margin:0 0 .5em}.heritage-walk p,.care-note p{font-size:17px;line-height:1.65;margin:0}
 .care-note{margin-top:2em}.care-note summary{font:normal 26px Georgia;cursor:pointer}.care-note p{margin:1em 0;max-width:70ch}
+
+/* Shared storefront entry and Villa Gemina home */
+.vg-links{display:flex;align-items:center;gap:clamp(18px,3vw,48px);margin-left:auto;font-weight:600;font-size:15px}
+.vg-links a{text-decoration:none}
+.vg-links a:first-child:hover{text-decoration:underline}
+.header a.vg-store{display:inline-flex;justify-content:center;background:var(--red);color:white;padding:10px 19px;font-size:15px;font-weight:700;white-space:nowrap;text-decoration:none}
+.header a.vg-store:hover{background:#582814}
+.vg-feature{display:grid;grid-template-columns:1fr 1fr;background:#293222;color:var(--paper)}
+.vg-feature img{width:100%;height:100%;min-height:0;object-fit:cover;position:absolute;inset:0 0 0 50%;width:50%}
+.vg-feature{position:relative}
+.vg-intro{padding:clamp(44px,5vw,90px) clamp(24px,5vw,92px)}
+.vg-intro .eyebrow{color:#e7bd84}
+.vg-intro h1{font-size:clamp(50px,5.6vw,98px);line-height:1.02;text-wrap:balance;color:inherit}
+.vg-intro p:not(.eyebrow){max-width:42ch;font-size:clamp(16px,1.3vw,21px);line-height:1.55;color:#f2eddf}
+.vg-intro .btn{margin:10px 0 14px;font-size:19px}
+.vg-intro small{display:block;line-height:1.5;color:#e4e0d0}
+.vg-visit{padding:clamp(32px,4vw,68px) 5vw;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:20px}
+.vg-visit h2,.vg-visit p{margin:0}
+.vg-tiles{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.vg-tiles a{display:block;background:var(--cream);text-decoration:none;overflow:hidden}
+.vg-tiles img{display:block;width:100%;aspect-ratio:1.9;object-fit:cover}
+.vg-tiles span{display:block;padding:15px 20px;font:clamp(22px,2vw,34px) Georgia,serif}
+.vg-tiles a:hover{background:#e7dec8}
+@media(max-width:850px){
+ .header.chooser-header{flex-wrap:wrap;gap:10px}
+ .vg-links{order:3;width:100%;justify-content:space-between}
+ .vg-feature{display:flex;flex-direction:column}
+ .vg-feature img{position:static;width:100%;height:clamp(160px,45vw,285px)}
+ .vg-intro{padding:30px 6vw}
+ .vg-intro h1{font-size:clamp(40px,10vw,60px);margin-bottom:10px}
+ .vg-intro .btn{width:100%;text-align:center;margin-top:0}
+ .vg-tiles{grid-template-columns:1fr}
+ .vg-visit{padding-inline:6vw}
+ .header a.vg-store{padding:8px 14px}
+}
+@media(max-width:580px){
+ [data-destination] .header a.vg-store{order:3;flex:1 0 100%}
+ [data-destination] .header{gap:7px}
+ html{scroll-padding-top:145px}
+}

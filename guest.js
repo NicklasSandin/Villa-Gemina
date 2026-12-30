@@ -36,6 +36,7 @@ const shopLabels={
 
  shopTitle:['Spanish delicacies','Delicias de España','Spanska delikatesser'],
  footnote:['EU delivery · Payment after confirmation','Envíos a la UE · Pago tras la confirmación','Leverans inom EU · Betalning efter bekräftelse'],
+ destinations:['Destinations','Destinos','Destinationer'],
  payChoice:['Preferred payment method','Forma de pago preferida','Önskat betalsätt'],
  paypalLive:['After we confirm the total including shipping, we send a private payment link. Pay only once.','Una vez confirmado el total con envío, te enviaremos un enlace privado de pago. Paga solo una vez.','När vi bekräftat totalsumman inklusive frakt får du en privat betalningslänk. Betala bara en gång.'],
  sepa:['Wise Business · SEPA transfer in EUR. After confirming your order and shipping, we’ll send a private link with the total and bank details. Use your order reference and pay only once.','Wise Business · Transferencia SEPA en euros. Tras confirmar el pedido y el envío, te enviaremos un enlace privado con el total y los datos bancarios. Usa la referencia de tu pedido y paga una sola vez.','Wise Business · SEPA-överföring i euro. När vi har bekräftat ordern och frakten får du en privat länk med totalsumma och kontouppgifter. Ange orderreferensen och betala bara en gång.'],
