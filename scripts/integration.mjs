@@ -426,6 +426,43 @@ assert.equal((await call('admin')).purchases.find(x=>x.product_id==='oil').cost_
 await call('purchase-save',{...expensive,acceptFloor:1439});
 assert.equal((await call('catalog')).products.find(p=>p.id==='oil').price_cents,1439);
 await call('product-save',{...oil,price_cents:1438},400);
+{
+ const old=transport;
+ const action='paypal-test',order='TEST123456789ABCD',key='mock_only_not_a_real_secret_1234';
+ let unit,captures=0;
+ transport=async(url,init)=>{
+  assert.ok(url.startsWith('https://api-m.sandbox.paypal.com/'));
+  if(url.endsWith('/token'))return Response.json({access_token:'mock'});
+  if(url.endsWith('/orders')){
+   unit=JSON.parse(init.body).purchase_units[0];
+   return Response.json({id:order,links:[{rel:'payer-action',href:'https://www.sandbox.paypal.com/checkoutnow?token='+order}]});
+  }
+  if(url.endsWith('/capture')){
+   captures++;
+   return Response.json({id:order,status:'COMPLETED',purchase_units:[{...unit,payments:{captures:[{status:'COMPLETED',id:'TESTCAPTURE123456',amount:unit.amount}]}}]});
+  }
+  return Response.json({id:order,status:'APPROVED',purchase_units:[unit]});
+ };
+ const connect={op:'connect',client:key,key,password};
+ await call(action,connect,401,{auth:false});
+ await call(action,{...connect,password:'wrong'},403);
+ await call(action,connect);
+ await call(action,{op:'create',amount:1});
+ assert.equal(unit.amount.value,'10.00');
+ assert.equal(JSON.stringify(await call('payments')).includes(key),false);
+ await call(action,{op:'create'},409);
+ unit.amount.currency_code='USD';
+ await call(action,{op:'check',order},409);
+ assert.equal(captures,0);
+ unit.amount.currency_code='EUR';
+ await call(action,{op:'check',order});
+ await call(action,{op:'check',order});
+ assert.equal(captures,1);
+ assert.equal((await call('payments')).sandbox.state,'completed');
+ await call(action,{op:'disconnect',password});
+ assert.equal((await call('payments')).sandbox.connected,false);
+ transport=old;
+}
 await call('logout',{});await call('admin',undefined,401);
 const unavailable=makeHandler({configured:()=>false,env});
 assert.equal((await unavailable(new Request('https://villa.test/api/gemina?action=booking',{method:'POST',headers:{origin:'https://villa.test','content-type':'application/json'},body:JSON.stringify(b)}))).status,503);

@@ -1,3 +1,4 @@
+import {sandbox,sandboxStatus} from '../server/paypal.js';
 import {status as automation,events,setup,sendLink,wiseHook} from '../server/automation.js';
 import {payments,instruction} from '../server/payments.js';
 import {fundingPlans,importFunding} from '../server/funding.js';
@@ -56,6 +57,10 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     return json(await instruction(db,await body(req,1024),cfg));
    }
    const current=await session(db,req,cfg);
+   if(action==='paypal-test'&&method==='POST'){
+    await rateLimit(db,req,cfg,'paypal-test',20);
+    return json(await sandbox(db,cfg,await body(req,2048),transport));
+   }
    if(action==='automation'&&method==='POST'){
     const b=await body(req,2048);
     await rateLimit(db,req,cfg,'automation',b.kind==='review'?100:8);
@@ -82,7 +87,7 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     return json(result);
    }
    if(action==='payments'){
-    if(method==='GET')return json({...await payments(db,null,cfg,env),automation:await automation(db,cfg,env),events:await events(db)});
+    if(method==='GET')return json({sandbox:await sandboxStatus(db,cfg),...await payments(db,null,cfg,env),automation:await automation(db,cfg,env),events:await events(db)});
     const b=method==='POST'?await body(req,4096):null;
     if(b&&['bank','disable'].includes(b.op))await rateLimit(db,req,cfg,'bank',8);
     return json(await payments(db,b,cfg,env));

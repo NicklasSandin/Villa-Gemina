@@ -6,7 +6,7 @@ const password={key:'password',label:'Bekräfta med ditt lösenord till Villa Ge
 const date=v=>v?new Date(v).toLocaleString('sv-SE',{dateStyle:'short',timeStyle:'short'}):'';
 export async function renderPayments(root,{api,mutate,data,el,button,panel,note,euro,metric,table,multiline,go,edit,csv,statuses,retailById}){
  root.append(note('Hämtar betalningar…'));
- const {bank,paypal,list,automation:a,events}=await api('payments');
+ const {bank,paypal,sandbox:pp,list,automation:a,events}=await api('payments');
  root.replaceChildren();
  const setup=panel('Betalsätt'),buttons=el('div',null,'toolbar');
  setup.append(multiline('Wise Business · SEPA',bank?bank.holder+' · IBAN •••• '+bank.suffix:'Ej aktiverat'),
@@ -21,6 +21,27 @@ export async function renderPayments(root,{api,mutate,data,el,button,panel,note,
  if(bank)buttons.append(button('Pausa Wise',()=>edit('Pausa nya Wise-betalningar',[password],'payments',v=>({...v,op:'disable'}))));
  setup.append(buttons,multiline('PayPal Business · '+(paypal?'Manuell fakturering':'Förberett, avstängt')),
  note('Efter godkännande av verksamheten kan PAYPAL_INVOICING_ENABLED=true aktiveras i Vercel. Skapa då fakturan i PayPal, registrera fakturanumret här och skicka den från PayPal. Ingen automatisk debitering eller synkronisering.'));
+ const test=panel('PayPal Checkout · Testmiljö');
+ const labels={off:'Ej ansluten',locked:'Kontrollera servernyckeln',ready:'Ansluten',waiting:'Inväntar testbetalning',completed:'Testbetalning verifierad'};
+ test.append(multiline(labels[pp.state],pp.order&&'Testorder '+pp.order,pp.receipt&&'Testkvitto '+pp.receipt),
+ note('Endast Sandbox. Inga riktiga pengar, kunduppgifter eller beställningar används. Testbeloppet är 10,00 EUR.'));
+ if(!pp.connected){
+  const dev=el('a','Hämta testuppgifter hos PayPal','small-btn');
+  dev.href='https://developer.paypal.com/dashboard/applications/sandbox';dev.target='_blank';dev.rel='noopener noreferrer';
+  test.append(dev,button('Anslut testapp',()=>edit('Villa Gemina Checkout · endast Sandbox',[
+   {key:'client',label:'Sandbox Client ID',type:'password',full:true},
+   {key:'key',label:'Sandbox Secret',type:'password',full:true},password
+  ],'paypal-test',v=>({...v,op:'connect'}))));
+ }else{
+  if(pp.approval){
+   const link=el('a','Öppna testkassan','small-btn primary');
+   link.href=pp.approval;link.target='_blank';link.rel='noopener noreferrer';
+   test.append(note('Godkänn i PayPal med ett separat köparkonto i Sandbox. Gå sedan tillbaka hit och slutför. En ny testorder kan skapas efter tre timmar.'),link,
+    button('Slutför och verifiera testbetalning',()=>mutate('paypal-test',{op:'check',order:pp.order})));
+  }
+  test.append(button('Skapa testorder · 10,00 EUR',()=>mutate('paypal-test',{op:'create'})),
+   button('Koppla från testappen',()=>edit('Radera sparade testnycklar och teststatus',[password],'paypal-test',v=>({...v,op:'disconnect'}))));
+ }
  const auto=panel('Automatisering');
  auto.append(multiline('Betalningsmejl · Resend',a.from?'Avsändare konfigurerad · '+a.from:'Avstängt · dela länkar manuellt'),
  note('Verifiera villagemina.store i Resend. Använd en nyckel med enbart sändningsrätt och stäng av klickspårning för privata länkar. När avsändaren är ansluten skapas och skickas länken vid orderbekräftelse efter marginalkontrollen.'),
@@ -111,5 +132,5 @@ export async function renderPayments(root,{api,mutate,data,el,button,panel,note,
  ])))}
  search.oninput=draw;select.onchange=draw;
  bar.append(search,select,button('Exportera CSV',()=>csv('villa-gemina-betalningar',['Order','Metod','Status','EUR','Avgift EUR','Betald','Transaktion','Återbetald','Återbetalning'],filtered().map(p=>[p.ref,p.provider,stateNames[p.state],p.amount/100,p.fee/100,p.paid_at,p.receipt,p.refunded_at,p.refund]))));
- ledger.append(bar,target);draw();root.append(totals,setup,auto,queue,ledger);
+ ledger.append(bar,target);draw();root.append(totals,setup,test,auto,queue,ledger);
 }
