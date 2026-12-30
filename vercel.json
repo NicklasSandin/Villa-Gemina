@@ -3,6 +3,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "framework": null,
+  "redirects": [
+    { "source": "/:page(priego|caravaca|booking|project).html", "destination": "/", "permanent": false }
+  ],
   "functions": { "api/gemina.js": { "maxDuration": 30, "includeFiles": "docs/*.pdf" } },
   "headers": [
     { "source": "/(.*)", "headers": [

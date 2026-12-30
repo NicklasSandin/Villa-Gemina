@@ -34,8 +34,9 @@ const shopLabels={
  verifyAge:['I meet the legal age for buying wine where I live. Age and delivery conditions will be checked before confirmation.','Tengo la edad legal para comprar vino en mi lugar de residencia. Se comprobarán la edad y el envío antes de confirmar.','Jag har uppnått åldersgränsen för vinköp där jag bor. Ålder och leveransvillkor kontrolleras innan ordern bekräftas.'],
  clearFilters:['Clear filters','Quitar filtros','Rensa filter'],
 
- shopTitle:['Villa Gemina deli','La despensa de Villa Gemina','Villa Geminas delikatessbutik'],
- shopIntro:['Choose specialities from Córdoba and Murcia. Send a non-binding request and we’ll check availability and delivery to your EU address.','Elige especialidades de Córdoba y Murcia. Envíanos una solicitud sin compromiso y comprobaremos la disponibilidad y el envío a tu dirección en la UE.','Välj delikatesser från Córdoba och Murcia. Be om en offert så kontrollerar vi tillgång och leverans till din adress inom EU.'],
+ shopTitle:['Spanish delicacies','Delicias de España','Spanska delikatesser'],
+ footnote:['EU delivery by quotation · No online payment','Envíos a la UE bajo presupuesto · Sin pago en línea','Leverans inom EU enligt offert · Ingen betalning online'],
+ shopIntro:['Explore our selection of olive oil, honey, cheese and more. Request a quote and we’ll confirm availability and shipping to your EU address.','Descubre aceites de oliva, mieles, quesos y mucho más. Pide un presupuesto y te confirmaremos la disponibilidad y los gastos de envío a tu dirección en la UE.','Upptäck olivolja, honung, ost och andra spanska specialiteter. Be om en offert så bekräftar vi tillgång och frakt till din adress inom EU.'],
  search:['Search products','Buscar productos','Sök efter produkter'],range:['Farm shop range','Surtido por tienda','Gårdsbutikens sortiment'],
  method:['Delivery method','Forma de entrega','Leveranssätt'],shipping:['EU delivery','Envío a la UE','Leverans inom EU'],collect:['Collect at selected farm','Recoger en la finca seleccionada','Hämta på vald gård'],
  country:['EU country','País de la UE','EU-land'],street:['Street and number','Calle y número','Gatuadress och nummer'],postcode:['Postal code','Código postal','Postnummer'],city:['City','Localidad','Ort'],
@@ -193,7 +194,7 @@ async function loadCatalog(){
 }
 function syncLocationLinks(){
  document.querySelectorAll('header a[href],footer a.brand').forEach(a=>{const base=a.getAttribute('href').split('?')[0];if(['./','index.html'].includes(base))a.href='./';else if(['booking.html','shop.html'].includes(base))a.href=destinationLink(base,destination);});
- $('destination-more').href=destinationLink('index.html',destination)+'#destinations';
+ if(page==='booking')$('destination-more').href=destinationLink('index.html',destination)+'#destinations';
 }
 $('destination-select').value=destination;$('destination-select').addEventListener('change',()=>{
  if(route&&form.elements.note.value===route.slice(0,500))form.elements.note.value='';if(preferredMenu&&form.elements.note.value===menus[destination].find(m=>m.id===preferredMenu)?.title.en)form.elements.note.value='';route='';preferredProduct='';preferredMenu='';initialService='';destination=selectDestination($('destination-select').value);const url=new URL(location.href);url.searchParams.set('destination',destination);url.searchParams.delete('route');url.searchParams.delete('service');url.searchParams.delete('menu');url.searchParams.delete('product');history.replaceState(null,'',url);

@@ -8,7 +8,7 @@ const output = resolve(root, 'public');
 // Only publish guest pages and the login/admin frontend. Source dossiers stay in Git.
 // Never publish the repository root, build scripts, Git metadata or environment files.
 const entries = [
-  'index.html',
+  // Store launch: retain the destination chooser in source only.
   'priego.html',
   'caravaca.html',
   'chooser.js',
@@ -48,6 +48,9 @@ for (const entry of entries) {
   await mkdir(resolve(output,entry,'..'),{recursive:true});
   await cp(resolve(root, entry), resolve(output, entry), { recursive: true });
 }
+
+// Publish the store directly at / without a client-side redirect.
+await cp(resolve(output,'shop.html'), resolve(output,'index.html'));
 
 // Old activity-area illustration remains in the source archive, not public output.
 await rm(resolve(output,'assets/field-camp.webp'),{force:true});
