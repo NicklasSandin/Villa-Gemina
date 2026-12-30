@@ -60,4 +60,5 @@ for (const page of ['index.html', 'priego.html', 'caravaca.html', 'project.html'
   }
 }
 
+await (await import('./search.mjs')).publishSearch(output);
 console.log('PASS: static website exported to public/');

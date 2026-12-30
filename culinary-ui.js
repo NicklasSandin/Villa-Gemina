@@ -8,6 +8,14 @@ const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.classNam
 const link=(text,href,cls)=>{let a=el('a',cls,text);a.href=href;return a;};
 const money=(cents,lang)=>new Intl.NumberFormat({en:'en-IE',es:'es-ES',sv:'sv-SE'}[lang],{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(cents/100);
 const conceptLabel={en:'AI concept illustration',es:'Ilustración conceptual por IA',sv:'AI-genererad konceptillustration'};
+export function shopPhoto(item,lang,name){
+ if(!item)return null;
+ const fig=el('figure','sku-photo'),img=el('img');
+ const label={en:'AI illustration',es:'Ilustración con IA',sv:'AI-illustration'}[lang];
+ img.src='assets/shop/'+item.id+'.webp';img.width=303;img.height=303;
+ img.alt=name+' · '+label;img.loading='lazy';img.decoding='async';
+ fig.append(img,el('figcaption','',label));return fig;
+}
 export function culinaryPhoto(id,lang,label){
  if(!id)return null;
  let figure=el('figure','culinary-photo'),img=el('img'),caption=el('figcaption','photo-credit');
@@ -57,7 +65,7 @@ export function renderCulinary(destination,lang,prices=null){
   const items=retailFor(destination).filter(p=>!prices||prices.has(p.id)).filter(p=>(category==="Mercatus"?p.category!=="Pistrinum":p.category===category)).sort((a,b)=>Number(b.where===destination)-Number(a.where===destination));
   for(const p of items){
    const card=el('article','retail-preview-card');const name=p['name_'+lang]||p.name_en;
-   const figure=culinaryPhoto(p.photo,lang,name);if(figure)card.append(figure);
+   const figure=shopPhoto(p,lang,name);if(figure)card.append(figure);
    const details=el('div','retail-preview-copy');if(p.where!=='both')details.append(el('span','product-region',c(t.local)));details.append(el('h4','',name),el('p','',c(p.description)),el('strong','retail-preview-price',money(prices?.get(p.id)??p.price_cents,lang)),link(c(t.shopCTA),destinationLink('shop.html',destination)+'&product='+encodeURIComponent(p.id),'text-link'));card.append(details);productGrid.append(card);
   }
   node.append(productGrid,el('p','fine',c(t.shopNote)),link(c(t.shopCTA),destinationLink('shop.html',destination)+(category==='Pistrinum'?'&category=Pistrinum':''),'btn dark'));

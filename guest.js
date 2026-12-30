@@ -1,7 +1,7 @@
 import {sections} from './data/deli.js';
 import {displayName,retailById,euCountries,productForDestination} from './data/retail.js';
 import {menus,culinaryUI} from './data/culinary.js';
-import {culinaryPhoto} from './culinary-ui.js';
+import {shopPhoto} from './culinary-ui.js';
 import {destinations,destinationUI,destinationFromURL,destinationLink,selectDestination} from './data/destinations.js';
 const page=document.body.dataset.page;
 const $=id=>document.getElementById(id);
@@ -77,6 +77,8 @@ const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'
 const addDays=(day,n)=>{const date=new Date(day+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+n);return date.toISOString().slice(0,10);};
 const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!=null)n.textContent=value;return n;};
 const form=$('guest-form'),submit=form.querySelector('[type=submit]'),message=$('form-message');
+const requestedLanguage=new URL(location.href).searchParams.get('lang');
+if(['en','es','sv'].includes(requestedLanguage))lang=requestedLanguage;
 let catalog={ready:false,services:[],products:[]},loaded=false,submitting=false,key=crypto.randomUUID(),cart=new Map(),done=false;
 const basketKey='vg-basket-v1';
 const countItems=()=>[...cart.values()].reduce((sum,n)=>sum+n,0);
@@ -112,7 +114,13 @@ function renderLocale(){
  document.title=tr(page==='shop'?'shopTitle':'bookingTitle')+' | Villa Gemina';
  document.querySelector('.service-banner img').alt='';
  document.querySelector('.languages').setAttribute('aria-label',{en:'Language',es:'Idioma',sv:'Språk'}[lang]);
- document.documentElement.lang=lang;syncLocationLinks();document.querySelectorAll('[data-i]').forEach(n=>n.textContent=tr(n.dataset.i));document.querySelectorAll('[data-lang]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.lang===lang)));
+ document.documentElement.lang=lang;syncLocationLinks();
+ if(page==='shop'){
+  const guide=$('shop-guide');
+  guide.href='catalog-'+lang+'.html';
+  guide.textContent={sv:'Produktguide',en:'Product guide',es:'Guía de productos'}[lang];
+ }
+ document.querySelectorAll('[data-i]').forEach(n=>n.textContent=tr(n.dataset.i));document.querySelectorAll('[data-lang]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.lang===lang)));
  if(!loaded)$('service-status').textContent=tr('loading');else if(!catalog.ready)$('service-status').textContent=tr('notReady');else $('service-status').textContent='';
  if(page==='booking')renderSelect();else {countries();renderShop();}updateButton();
 }
@@ -150,7 +158,7 @@ function renderShop(){
  const query=clean($('search').value.trim()),range=$('range').value;
  for(const p of catalog.products.filter(p=>matches(p)&&(range==='all'||productForDestination(p.id,range))&&clean([localized(p),p.name_sv,p.name_es,p.name_en,label(retailById[p.id]?.section),retailById[p.id]?.wine?'vin vino wine':'',loc(retailById[p.id]?.description)].join(' ')).includes(query))){
  const info=retailById[p.id],card=el('article','product-card');card.id='sku-'+p.id;if(p.id===preferredProduct)card.classList.add('featured-product');
- const photo=culinaryPhoto(info?.photo,lang,localized(p));if(photo)card.append(photo);
+ const photo=shopPhoto(info,lang,localized(p));if(photo)card.append(photo);
  const group=el('div','product-card-heading');group.append(el('span','product-category',label(info?.section)||p.category));if(info&&info.where!=='both')group.append(el('span','product-region',info.where==='priego'?'Priego':'Caravaca'));card.append(group,el('h3','',localized(p)));if(info)card.append(el('p','product-description',loc(info.description)));
  const stock=stockFor(p);
  const unavailable=localPickup()&&!productForDestination(p.id,destination);
