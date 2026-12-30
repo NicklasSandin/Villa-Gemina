@@ -101,3 +101,21 @@ schema.push(`CREATE TABLE IF NOT EXISTS vg_supplier_threads(
  due date NOT NULL, state text NOT NULL DEFAULT 'waiting', notes text NOT NULL DEFAULT '',
  version integer NOT NULL DEFAULT 0, updated_at timestamptz NOT NULL DEFAULT now()
 )`);
+
+schema.push(
+ `CREATE TABLE IF NOT EXISTS vg_bank (
+   id uuid PRIMARY KEY, sealed text NOT NULL, suffix text NOT NULL,
+   active boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now()
+ )`,
+ `CREATE UNIQUE INDEX IF NOT EXISTS vg_active_bank ON vg_bank(active) WHERE active`,
+ `CREATE TABLE IF NOT EXISTS vg_payments (
+   id uuid PRIMARY KEY, order_id uuid UNIQUE NOT NULL REFERENCES vg_orders(id),
+   provider text NOT NULL CHECK(provider IN ('wise','paypal')),
+   bank_id uuid REFERENCES vg_bank(id), invoice text UNIQUE,
+   state text NOT NULL CHECK(state IN ('open','paid','refunded','void')),
+   amount integer NOT NULL CHECK(amount>0), shipping_cost integer NOT NULL,
+   shipping_vat integer NOT NULL, fee integer NOT NULL, margin_bp integer NOT NULL,
+   receipt text UNIQUE, refund text UNIQUE, expires timestamptz NOT NULL,
+   created_at timestamptz NOT NULL DEFAULT now(), paid_at timestamptz, refunded_at timestamptz
+ )`
+);

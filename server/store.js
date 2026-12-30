@@ -21,6 +21,7 @@ export async function getCatalog(db,location='priego'){
  const dest=destination(location);
  return {
   destination:dest,
+  sepa:!!(await one(db,'SELECT 1 FROM vg_bank WHERE active')),
   services:await rows(db,"SELECT id,name_en,name_es,name_sv,price_cents,unit,max_guests,nights FROM vg_services WHERE active=true AND id NOT LIKE 'castrum-%' ORDER BY id"),
   products:await rows(db,`SELECT id,name_en,name_es,name_sv,category,price_cents,stock+stock_caravaca AS stock,stock AS stock_priego_local,stock_caravaca AS stock_caravaca_local,active FROM vg_products WHERE active=true ORDER BY category,id`)
  };
@@ -109,6 +110,11 @@ export async function setOrderStatus(db,body){
  return transaction(db,async c=>{
   const order=await one(c,'SELECT * FROM vg_orders WHERE id=$1 FOR UPDATE',[id]);if(!order)missing();
   if(!allowedTransition('order',order.status,status))conflict('This status change is not permitted.');
+  if(order.delivery&&order.status==='confirmed'){
+   const pay=await one(c,'SELECT state FROM vg_payments WHERE order_id=$1',[id]);
+   if(status==='fulfilled'&&pay?.state!=='paid')conflict('Stäm av betalningen före leverans.');
+   if(status==='cancelled'&&['open','paid'].includes(pay?.state))conflict('Makulera underlaget eller registrera återbetalningen först.');
+  }
   const direct=body.direct===true;
   if(direct&&(!order.delivery||status!=='confirmed'))bad('Direktleverans gäller bara leveransorder som ska bekräftas.');
   if(status==='fulfilled'&&order.allocations?.some(a=>a.site==='supplier')){
@@ -254,7 +260,7 @@ export async function adminData(db){
   rows(db,`SELECT c.*, (SELECT count(*)::int FROM vg_bookings b WHERE b.customer_id=c.id) AS booking_count,
     (SELECT count(*)::int FROM vg_orders o WHERE o.customer_id=c.id) AS order_count FROM vg_customers c ORDER BY updated_at DESC LIMIT 500`),
   rows(db,`SELECT b.*,b.start_date::text AS start_date,b.end_date::text AS end_date,s.name_sv AS service_name FROM vg_bookings b JOIN vg_services s ON s.id=b.service_id ORDER BY b.created_at DESC LIMIT 500`),
-  rows(db,`SELECT o.*,o.pickup_date::text AS pickup_date,COALESCE((SELECT json_agg(json_build_object('id',i.product_id,'name',i.product_name,'quantity',i.quantity,'price_cents',i.price_cents) ORDER BY i.product_id) FROM vg_order_items i WHERE i.order_id=o.id),'[]'::json) AS items FROM vg_orders o ORDER BY o.created_at DESC LIMIT 500`),
+  rows(db,`SELECT o.*,(SELECT state FROM vg_payments WHERE order_id=o.id) AS payment_state,o.pickup_date::text AS pickup_date,COALESCE((SELECT json_agg(json_build_object('id',i.product_id,'name',i.product_name,'quantity',i.quantity,'price_cents',i.price_cents) ORDER BY i.product_id) FROM vg_order_items i WHERE i.order_id=o.id),'[]'::json) AS items FROM vg_orders o ORDER BY o.created_at DESC LIMIT 500`),
   rows(db,'SELECT * FROM vg_products ORDER BY category,id'),rows(db,'SELECT * FROM vg_services ORDER BY id'),rows(db,'SELECT * FROM vg_resources ORDER BY id'),
   rows(db,'SELECT *,entry_date::text AS entry_date FROM vg_finance f ORDER BY f.entry_date DESC,f.created_at DESC LIMIT 2000'),
   rows(db,'SELECT action,target,created_at FROM vg_audit ORDER BY created_at DESC LIMIT 50'),

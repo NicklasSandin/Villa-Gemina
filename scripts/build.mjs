@@ -31,7 +31,7 @@ const entries = [
   'app.js',
   'admin.html',
   'booking.html',
-  'shop.html',
+  'shop.html','pay.html','pay.js','payment-ui.js',
   'operations.css',
   'drop-ui.js','data/drop.js','admin.js','rfq-ui.js','oferta.html','oferta.js','data/offers.js',
   'meeting.js','meeting.css',

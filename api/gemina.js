@@ -1,3 +1,4 @@
+import {payments,instruction} from '../server/payments.js';
 import {fundingPlans,importFunding} from '../server/funding.js';
 import {supplierMail,dropBoard,saveDrop,dashboard,dispatch,answer,closeRequest} from '../server/rfq.js';
 import {meeting,archive} from '../server/meetings.js';
@@ -48,7 +49,16 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     await rateLimit(db,req,cfg,'supplier',60);
     return json(await answer(db,await body(req),cfg.secret));
    }
+   if(method==='POST'&&action==='payment-view'){
+    await rateLimit(db,req,cfg,'pay-view',60);
+    return json(await instruction(db,await body(req,1024),cfg));
+   }
    const current=await session(db,req,cfg);
+   if(action==='payments'){
+    const b=method==='POST'?await body(req,4096):null;
+    if(b&&['bank','disable'].includes(b.op))await rateLimit(db,req,cfg,'bank',8);
+    return json(await payments(db,b,cfg,env));
+   }
    if(action==='supplier-mail')return json(await supplierMail(db,method==='POST'?await body(req,64000):null));
    if(action==='dropshipping'&&method==='GET')return json(await dropBoard(db));
    if(action==='dropshipping'&&method==='POST')return json(await saveDrop(db,await body(req)),201);
