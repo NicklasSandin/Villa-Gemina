@@ -37,23 +37,23 @@ function toolbar(p,kind,records){const bar=el('div',null,'toolbar'),q=el('input'
 function match(row,q){return !q||Object.values(row).some(v=>typeof v==='string'&&v.toLowerCase().includes(q));}
 async function mutate(action,payload,dialog=false){if(busy)return;busy=true;const id=dialog?'editor-message':'admin-message';message(id,'Sparar…');try{const response=await api(action,payload);if(dialog)$('editor').close();message(id);message('admin-message',response.notice||'Ändringen har sparats.');await refresh();}catch(e){if(e.status===401)showLogin('Sessionen har gått ut.');else message(id,e.message,true);}finally{busy=false;}}
 function shippingAddress(r){
- return r.delivery?[r.delivery.address,r.delivery.postcode,r.delivery.city,r.delivery.country].join(' '):'Hämtning · '+locName(r.destination)+' '+(r.pickup_date||'');
+ return r.delivery?[r.delivery.address,r.delivery.postcode,r.delivery.city,r.delivery.country].join(' ')+(r.delivery.payment?' · '+(r.delivery.payment==='paypal'?'PayPal':'Wise'):''):'Hämtning · '+locName(r.destination)+' '+(r.pickup_date||'');
 }
 function orderValue(r){
  return r.delivery?multiline(euro(r.total_cents+(r.shipping_cents??0)),r.shipping_cents==null?'Frakt tillkommer':'Varor '+euro(r.total_cents)+' + frakt '+euro(r.shipping_cents)):euro(r.total_cents);
 }
-function autoMail(){return data.automation?.account&&data.automation.from}
+function autoMail(){return (data.automation?.account||data.automation?.live)&&data.automation.from}
 function mailFields(r){
  if(!autoMail())return [];
- return [{key:'deliveryCost',type:'number',min:0,step:0.01,label:'Faktisk fraktkostnad exkl. moms (€)'},
+ return [...(data.automation.live?[{key:'method',value:r.delivery?.payment||(data.automation.account?'wise':'paypal'),label:'Betalsätt enligt kundens val',options:[...(data.automation.account?[['wise','Wise · SEPA']]:[]),['paypal','PayPal Live · avgift tillkommer i kalkylen']]}]:[]),{key:'deliveryCost',type:'number',min:0,step:0.01,label:'Faktisk fraktkostnad exkl. moms (€)'},
  {key:'deliveryVat',type:'number',min:0,max:100,step:0.01,label:'Moms på kundens frakt (%)'},
- {key:'otherFee',type:'number',min:0,step:0.01,label:'Avgift och övriga kostnader (€)',value:0},
- {key:'mailChecked',type:'checkbox',full:true,label:'Jag har kontrollerat order, frakt och moms. Skicka Wise-länk för '+euro(r.total_cents+r.shipping_cents)+' till '+r.contact_email+' när jag sparar.'}];
+ {key:'otherFee',type:'number',min:0,step:0.01,label:'Övriga kostnader (€) · PayPal lägger automatiskt till 4,4 % + 0,35 € i kalkylen',value:0},
+ {key:'mailChecked',type:'checkbox',full:true,label:'Jag har kontrollerat order, frakt och moms. Skicka betalningslänk för '+euro(r.total_cents+r.shipping_cents)+' till '+r.contact_email+' när jag sparar.'}];
 }
 function billing(r,v){
  const a=data.automation?.account;
  if(!autoMail())return;
- return {amount:r.total_cents+r.shipping_cents,bank_id:a.id,suffix:a.suffix,checked:v.mailChecked,
+ return {amount:r.total_cents+r.shipping_cents,checkout:v.method==='paypal',bank_id:a?.id,suffix:a?.suffix,checked:v.mailChecked,
  shipping_cost:Math.round(v.deliveryCost*100),shipping_vat:Math.round(v.deliveryVat*100),fee:Math.round(v.otherFee*100)};
 }
 function directConfirmation(r){

@@ -19,8 +19,18 @@ export async function renderPayments(root,{api,mutate,data,el,button,panel,note,
  ],'payments',v=>({...v,op:'bank'}));
  buttons.append(button(bank?'Granska eller ändra konto':'Aktivera Wise',change,'small-btn primary'));
  if(bank)buttons.append(button('Pausa Wise',()=>edit('Pausa nya Wise-betalningar',[password],'payments',v=>({...v,op:'disable'}))));
- setup.append(buttons,multiline('PayPal Business · '+(paypal?'Manuell fakturering':'Förberett, avstängt')),
+ setup.append(buttons,multiline('PayPal-fakturor · '+(paypal?'Manuell fakturering':'Förberett, avstängt')),
  note('Efter godkännande av verksamheten kan PAYPAL_INVOICING_ENABLED=true aktiveras i Vercel. Skapa då fakturan i PayPal, registrera fakturanumret här och skicka den från PayPal. Ingen automatisk debitering eller synkronisering.'));
+ const live=panel('PayPal Checkout · Live');
+ live.append(multiline(a.live?'Aktivt för riktiga betalningar':'Ej anslutet'),
+ note('Endast för bekräftade order. Kontrollera företag och mottagare. Vid anslutning registreras en webhook för godkända order och slutförda betalningar. PayPals beräknade avgift på 4,4 % + 0,35 € räknas automatiskt in i marginalen. Ange eventuella extra kostnader separat.'));
+ if(a.live)live.append(button('Pausa PayPal Live',()=>edit('Koppla från Live',[password],'paypal-live',v=>({...v,disable:true}))));
+ else live.append(button('Anslut PayPal Live',()=>edit('PayPal Live · riktiga betalningar',[
+ {key:'merchant',label:'PayPal Merchant ID',full:true},
+ {key:'client',type:'password',label:'Live Client ID',full:true},
+ {key:'key',type:'password',label:'Live Secret',full:true},
+ check('Jag har verifierat företagets PayPal-konto och godkänner anslutningen för riktiga betalningar.'),password
+ ],'paypal-live',v=>({...v,merchant:v.merchant.trim().toUpperCase()}))));
  const test=panel('PayPal Checkout · Testmiljö');
  const labels={off:'Ej ansluten',locked:'Kontrollera servernyckeln',ready:'Ansluten',waiting:'Inväntar testbetalning',completed:'Testbetalning verifierad'};
  test.append(multiline(labels[pp.state],pp.order&&'Testorder '+pp.order,pp.receipt&&'Testkvitto '+pp.receipt),
@@ -69,14 +79,14 @@ export async function renderPayments(root,{api,mutate,data,el,button,panel,note,
  const queue=panel('Skapa betalningsunderlag');
  queue.append(note('Ange frakt och bekräfta ordern under Beställningar. Verifiera kostnader och moms före betalning. Marginalen på nettointäkten inklusive frakt måste vara minst 35 % efter samtliga angivna kostnader. Vin är spärrat.'),button('Beställningar',()=>go('orders')));
  function issue(o,provider){
-  const total=o.total_cents+o.shipping_cents,wise=provider==='wise';
+  const total=o.total_cents+o.shipping_cents,wise=provider==='wise',checkout=provider==='live';
   edit((wise?'Wise · •••• '+bank.suffix:'PayPal')+' · '+o.ref+' · '+euro(total),[
    amount('cost','Faktisk fraktkostnad exkl. moms (€)'),
    {...amount('vat','Moms på kundens frakt (%)'),max:100},
-   amount('fee','Betalavgift och övriga ej medräknade kostnader (€)',wise?0:''),
-   ...wise?[]:[{key:'invoice',label:'Fakturanummer i PayPal'}],
+   amount('fee',checkout?'Övriga kostnader (€) utöver beräknad PayPal-avgift på '+euro(Math.ceil(total*44/1000)+35):'Betalavgift och övriga ej medräknade kostnader (€)',wise||checkout?0:''),
+   ...wise||checkout?[]:[{key:'invoice',label:'Fakturanummer i PayPal'}],
    check('Jag har kontrollerat leveransvillkor, moms, kostnader och kundens godkända totalbelopp '+euro(total)+'.')
-  ],'payments',v=>({op:'issue',provider,id:o.id,amount:total,checked:v.checked,shipping_cost:cents(v.cost),shipping_vat:cents(v.vat),fee:cents(v.fee),suffix:bank?.suffix,bank_id:bank?.id,invoice:v.invoice}));
+  ],'payments',v=>({op:'issue',checkout,provider:checkout?'paypal':provider,id:o.id,amount:total,checked:v.checked,shipping_cost:cents(v.cost),shipping_vat:cents(v.vat),fee:cents(v.fee),suffix:bank?.suffix,bank_id:bank?.id,invoice:v.invoice}));
  }
  const current=new Map(list.map(p=>[p.order_id,p]));
  const candidates=data.orders.filter(o=>o.delivery&&o.status==='confirmed'&&(!current.has(o.id)||current.get(o.id).state==='void'));
@@ -84,9 +94,10 @@ export async function renderPayments(root,{api,mutate,data,el,button,panel,note,
   const opts=el('div',null,'table-actions');
   if(o.items.some(i=>!retailById[i.id]||retailById[i.id].wine))opts.append(note('Spärrad produkt'));
   else{
-   if(bank&&!bank.locked)opts.append(button('Wise SEPA',()=>issue(o,'wise')));
-   if(paypal)opts.append(button('PayPal',()=>issue(o,'paypal')));
-   if(!bank&&!paypal)opts.append(note('Aktivera betalsätt'));
+   if(bank&&!bank.locked&&o.delivery.payment!=='paypal')opts.append(button('Wise SEPA',()=>issue(o,'wise')));
+   if(a.live&&o.delivery.payment!=='wise')opts.append(button('PayPal Checkout',()=>issue(o,'live')));
+   if(paypal&&o.delivery.payment!=='wise')opts.append(button('PayPal',()=>issue(o,'paypal')));
+   if(!opts.childElementCount)opts.append(note('Aktivera betalsätt'));
   }
   return [multiline(o.ref,o.contact_email),euro(o.total_cents),euro(o.shipping_cents),euro(o.total_cents+o.shipping_cents),opts];
  })));
@@ -105,6 +116,9 @@ export async function renderPayments(root,{api,mutate,data,el,button,panel,note,
  function actions(p){
   const box=el('div',null,'table-actions');
   if(p.state==='open'){
+   const checkout=p.provider==='paypal'&&!p.invoice;
+   if(checkout&&p.pp_order)box.append(button('Synkronisera PayPal',()=>mutate('paypal-sync',{id:p.id,order:p.pp_order})));
+   if(p.pp_capture_started){box.append(note('Inväntar bekräftelse från PayPal.'));return box}
    if(p.token){
     const labels={sent:'Mottaget av Resend',failed:'Utskick ej bekräftat',queued:'Köat',sending:'Utskick påbörjat'};
     box.append(note(labels[p.mail_state]||'Ej mejlad av systemet'));
@@ -116,9 +130,9 @@ export async function renderPayments(root,{api,mutate,data,el,button,panel,note,
      const a=el('a','Granska','small-btn');a.href=link;a.target='_blank';a.rel='noopener noreferrer';
      box.append(copy,a);
     }else box.append(note('Utgången länk'));
-    box.append(button('Ny länk',()=>changeState(p,'renew','Förnya','Den tidigare länken slutar fungera. Jag har kontrollerat att betalningen saknas.')));
+    if(!checkout)box.append(button('Ny länk',()=>changeState(p,'renew','Förnya','Den tidigare länken slutar fungera. Jag har kontrollerat att betalningen saknas.')));
    }
-   box.append(button('Registrera betalning',()=>changeState(p,'paid','Registrera mottagen betalning','Jag ser insättningen på företagets konto och har stämt av orderreferens och valuta.'),'small-btn primary'),
+   box.append(...checkout?[]:[button('Registrera betalning',()=>changeState(p,'paid','Registrera mottagen betalning','Jag ser insättningen på företagets konto och har stämt av orderreferens och valuta.'),'small-btn primary')],
     button('Makulera',()=>changeState(p,'void','Makulera underlag','Ingen betalning är på väg. Jag har informerat kunden och makulerat eventuell extern faktura.')));
   }
   if(p.state==='paid')box.append(button('Registrera återbetalning',()=>changeState(p,'refunded','Registrera full återbetalning','Jag har redan återbetalat hela beloppet via betaltjänsten.')));
@@ -126,11 +140,11 @@ export async function renderPayments(root,{api,mutate,data,el,button,panel,note,
  }
  const filtered=()=>list.filter(p=>(!select.value||select.value===p.state)&&[p.ref,p.contact_email,p.receipt,p.refund,p.invoice].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()));
  function draw(){target.replaceChildren(table(['Order','Betalning','Belopp','Status','Åtgärder'],filtered().map(p=>[
-  multiline(p.ref,p.contact_email,statuses[p.status]),multiline(p.provider==='wise'?'Wise · '+p.suffix:'PayPal · '+p.invoice,date(p.created_at),p.receipt,p.refund),
-  multiline(euro(p.amount),'Marginal '+(p.margin_bp/100).toFixed(2)+' %','Avgift '+euro(p.fee)),
+  multiline(p.ref,p.contact_email,statuses[p.status]),multiline(p.provider==='wise'?'Wise · '+p.suffix:'PayPal · '+(p.invoice||p.pp_order||'Checkout'),date(p.created_at),p.receipt,p.refund),
+  multiline(euro(p.amount),'Marginal '+(p.margin_bp/100).toFixed(2)+' %','Budgeterad kostnad '+euro(p.fee),p.pp_fee!=null?'Faktisk PayPal-avgift '+euro(p.pp_fee):''),
   multiline(stateNames[p.state],date(p.refunded_at||p.paid_at),p.state==='open'&&p.token?'Giltig till '+date(p.expires):''),actions(p)
  ])))}
  search.oninput=draw;select.onchange=draw;
  bar.append(search,select,button('Exportera CSV',()=>csv('villa-gemina-betalningar',['Order','Metod','Status','EUR','Avgift EUR','Betald','Transaktion','Återbetald','Återbetalning'],filtered().map(p=>[p.ref,p.provider,stateNames[p.state],p.amount/100,p.fee/100,p.paid_at,p.receipt,p.refunded_at,p.refund]))));
- ledger.append(bar,target);draw();root.append(totals,setup,test,auto,queue,ledger);
+ ledger.append(bar,target);draw();root.append(totals,setup,live,test,auto,queue,ledger);
 }

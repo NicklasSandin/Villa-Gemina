@@ -19,8 +19,8 @@ async function settings(db,cfg,env){
  return data;
 }
 export async function status(db,cfg,env){
- const {account,mail,wise}=await settings(db,cfg,env);
- return {account,from:mail?.from||'',watch:!!wise,automatic:!!(wise?.details&&env.WISE_INCOMING_TOKEN)};
+ const {account,mail,wise,['paypal-live']:live}=await settings(db,cfg,env);
+ return {live:!!live?.webhook,account,from:mail?.from||'',watch:!!wise,automatic:!!(wise?.details&&env.WISE_INCOMING_TOKEN)};
 }
 export async function events(db){
  return (await db.query('SELECT * FROM vg_wise_events WHERE NOT reviewed ORDER BY occurred DESC LIMIT 100')).rows;
@@ -60,14 +60,14 @@ export async function sendLink(db,payment,cfg,env,transport){
  if(!mail)fail('Anslut Resend under Betalningar först.');
  const p=await one(db,`UPDATE vg_payments p SET mail_state='sending',mail_started=COALESCE(mail_started,now())
   FROM vg_orders o JOIN vg_customers c ON c.id=o.customer_id
-  WHERE p.id=$1 AND o.id=p.order_id AND o.status='confirmed' AND p.state='open' AND p.provider='wise'
+  WHERE p.id=$1 AND o.id=p.order_id AND o.status='confirmed' AND p.state='open' AND (p.provider='wise' OR p.invoice IS NULL) AND NOT COALESCE(p.pp_capture_started,false)
    AND p.expires>now() AND (mail_started IS NULL OR mail_started>now()-interval '23 hours')
    AND (mail_state IS NULL OR mail_state IN ('queued','failed') OR (mail_state='sending' AND mail_started<now()-interval '2 minutes'))
-  RETURNING p.id,p.amount,p.expires,o.ref,o.contact_email,c.language`,[uuid(payment)]);
+  RETURNING p.provider,p.id,p.amount,p.expires,o.ref,o.contact_email,c.language`,[uuid(payment)]);
  if(!p)fail('Utskicket är redan hanterat eller länken behöver förnyas.');
  const t=copy[p.language]||copy.en;
  const url='https://www.villagemina.store/pay.html#'+token(cfg.secret,p.id);
- const content=[t[1]+' '+(p.amount/100).toFixed(2)+' EUR.',p.ref,t[2],url,t[3]+' '+new Date(p.expires).toISOString().slice(0,16).replace('T',' ')+' UTC','Villa Gemina'].join('\n\n');
+ const content=[t[1]+' '+(p.amount/100).toFixed(2)+' EUR.',p.ref,p.provider==='paypal'?({sv:'Betala via PayPal med länken nedan.',es:'Paga con PayPal mediante el siguiente enlace.'}[p.language]||'Pay via PayPal using the link below.'):t[2],url,t[3]+' '+new Date(p.expires).toISOString().slice(0,16).replace('T',' ')+' UTC','Villa Gemina'].join('\n\n');
  let sent=null;
  try{
   const r=await transport('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(9000),

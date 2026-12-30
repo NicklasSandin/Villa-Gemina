@@ -38,13 +38,15 @@ export async function instruction(db,body,cfg){
  if(!cfg.configured||typeof body.token!=='string'||!/^[a-f0-9-]{36}\.[\w-]{43}$/.test(body.token))invalid();
  const id=uuid(body.token.split('.')[0]);
  if(!timingSafeEqual(Buffer.from(body.token),Buffer.from(token(cfg.secret,id))))invalid();
- const p=await one(db,`SELECT p.state,p.amount,p.expires,o.ref,o.total_cents,o.shipping_cents,b.sealed,
-   o.status FROM vg_payments p JOIN vg_orders o ON o.id=p.order_id JOIN vg_bank b ON b.id=p.bank_id
-   WHERE p.id=$1 AND p.provider='wise'`,[id]);
+ const p=await one(db,`SELECT p.provider,p.pp_capture_started,p.state,p.amount,p.expires,o.ref,o.total_cents,o.shipping_cents,b.sealed,
+   o.status FROM vg_payments p JOIN vg_orders o ON o.id=p.order_id LEFT JOIN vg_bank b ON b.id=p.bank_id
+   WHERE p.id=$1 AND (p.provider='wise' OR p.invoice IS NULL)`,[id]);
  if(!p||p.state==='void')invalid();
  const result={ref:p.ref,state:p.state,amount:p.amount,goods:p.total_cents,shipping:p.shipping_cents};
+ if(p.provider==='paypal')Object.assign(result,{checkout:true,processing:p.pp_capture_started});
  if(p.state!=='open')return result;
  if(p.status!=='confirmed'||Date.parse(p.expires)<=Date.now()||p.amount!==p.total_cents+p.shipping_cents)invalid();
+ if(result.checkout)return {...result,expires:p.expires};
  return {...result,expires:p.expires,...unseal(cfg.secret,p.sealed)};
 }
 const cents=(n,label)=>integer(n,label,0,20000000);
@@ -62,7 +64,7 @@ export async function payments(db,b,cfg,env,inside=null){
    catch{details={suffix:bank.suffix,holder:'Kontot kan inte läsas. Kontrollera servernyckeln innan du fortsätter.',locked:true}}
   }
   return {paypal,bank:details,
-   list:list.map(p=>({...p,token:p.provider==='wise'&&p.state==='open'?token(cfg.secret,p.id):null}))};
+   list:list.map(p=>({...p,token:(p.provider==='wise'||!p.invoice)&&p.state==='open'?token(cfg.secret,p.id):null}))};
  }
  const run=async c=>{
   if(b.op==='bank'||b.op==='disable'){
@@ -84,13 +86,16 @@ export async function payments(db,b,cfg,env,inside=null){
   const p=await one(c,'SELECT * FROM vg_payments WHERE order_id=$1 FOR UPDATE',[id]);
   if(b.op==='issue'){
    if(o.status!=='confirmed'||o.shipping_cents==null||p&&p.state!=='void')conflict('Kontrollera orderstatus, frakt och befintlig betalning.');
-   if(b.provider!=='wise'&&!(b.provider==='paypal'&&paypal))bad('Betalsättet är inte aktiverat.');
+   const live=b.provider==='paypal'&&b.checkout===true;
+   if(o.delivery.payment&&o.delivery.payment!==b.provider)conflict('Välj kundens önskade betalsätt.');
+   if(live&&!await one(c,"SELECT kind FROM vg_automation WHERE kind='paypal-live' FOR SHARE"))bad('Anslut PayPal Live först.');
+   if(b.provider!=='wise'&&!(b.provider==='paypal'&&(paypal||live)))bad('Betalsättet är inte aktiverat.');
    const amount=o.total_cents+o.shipping_cents;
    if(b.amount!==amount||b.checked!==true)bad('Bekräfta totalsumman och att ordern kan levereras.');
    const lines=(await c.query(`SELECT i.*,d.cost_cents,d.extra_cents,d.vat_bp,d.stage,d.supplier
      FROM vg_order_items i LEFT JOIN vg_purchasing d ON i.product_id=d.product_id WHERE order_id=$1`,[id])).rows;
    if(!lines.length||lines.some(l=>!retailById[l.product_id]||retailById[l.product_id].wine))conflict('Vin och oklassificerade varor är spärrade för betalning.');
-   const cost=cents(b.shipping_cost,'Fraktkostnad'),vat=integer(b.shipping_vat,'Fraktmoms',0,10000),fee=cents(b.fee,'Betalavgift');
+   const cost=cents(b.shipping_cost,'Fraktkostnad'),vat=integer(b.shipping_vat,'Fraktmoms',0,10000),fee=cents(b.fee,'Betalavgift')+(live?Math.ceil(amount*44/1000)+35:0);
    let net=o.shipping_cents*10000/(10000+vat),expenses=cost+fee;
    for(const l of lines){
     const allocation=o.allocations?.find(a=>a.product_id===l.product_id&&a.site==='supplier');
@@ -106,12 +111,13 @@ export async function payments(db,b,cfg,env,inside=null){
     const a=await one(c,'SELECT * FROM vg_bank WHERE active FOR SHARE');
     if(!a||a.suffix!==b.suffix||a.id!==b.bank_id)conflict('Kontrollera Wise-kontot och uppdatera vyn.');
     unseal(cfg.secret,a.sealed);bank=a.id;
-   }else invoice=code(b.invoice);
+   }else if(!live)invoice=code(b.invoice);
    if(p)await c.query('DELETE FROM vg_payments WHERE order_id=$1 AND state=\'void\'',[id]);
    await c.query(`INSERT INTO vg_payments(id,order_id,provider,bank_id,invoice,state,amount,shipping_cost,shipping_vat,fee,margin_bp,expires)
     VALUES($1,$2,$3,$4,$5,'open',$6,$7,$8,$9,$10,now()+interval '7 days')`,[newId(),id,b.provider,bank,invoice,amount,cost,vat,fee,margin]);
   }else{
    if(!p||b.payment!==p.id||b.checked!==true)conflict('Bekräfta avstämningen och uppdatera betalningen.');
+   if(p.provider==='paypal'&&!p.invoice&&p.state==='open'&&(p.pp_capture_started||b.op==='paid'))conflict('Synkronisera betalningen med PayPal först.');
    if(b.op==='renew'&&p.state==='open'&&p.provider==='wise'&&o.status==='confirmed'){
     await c.query("UPDATE vg_payments SET id=$2,mail_state=NULL,mail_started=NULL,mail_id=NULL,expires=now()+interval '7 days' WHERE order_id=$1",[id,newId()]);
    }else if(b.op==='void'&&p.state==='open'){

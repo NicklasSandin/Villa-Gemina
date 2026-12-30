@@ -420,6 +420,61 @@ console.log('PASS: direct shipping, supplier agreement, price change, freight, c
  console.log('PASS: atomic payment, mail delivery, idempotency, signed Wise webhook, review and exact match');
 }
 
+{
+ const saved=transport;
+ let unit,charged=0,created=0;
+ const merchant='MOCKMERCHANT1',order='MOCKPAYPAL1234567';
+ const key='mock_only_not_a_real_secret_1234';
+ transport=async(url,init)=>{
+  assert.ok(url.startsWith('https://api-m.paypal.com/'));
+  if(url.endsWith('/token'))return Response.json({access_token:'mock'});
+  if(url.endsWith('/webhooks'))return Response.json(init.body?{id:'MOCKHOOK',...JSON.parse(init.body)}:{webhooks:[]});
+  if(url.endsWith('/orders')){
+   created++;
+   unit={...JSON.parse(init.body).purchase_units[0],payee:{merchant_id:merchant}};
+   return Response.json({id:order,intent:'CAPTURE',purchase_units:[unit],links:[{rel:'payer-action',href:'https://www.paypal.com/checkoutnow?token='+order}]});
+  }
+  if(url.endsWith('/capture')){
+   charged++;
+   return Response.json({id:order,intent:'CAPTURE',status:'COMPLETED',purchase_units:[{...unit,payments:{captures:[{status:'COMPLETED',id:'MOCKCAPTURE123456',amount:unit.amount}]}}]});
+  }
+  return Response.json({id:order,intent:'CAPTURE',status:'APPROVED',purchase_units:[unit]});
+ };
+ const setup={client:key,key,merchant,password,checked:true};
+ await call('paypal-live',setup,401,{auth:false});
+ await call('paypal-live',setup);
+ assert.ok((await call('catalog')).paypalLive);
+ const request=await call('order',{...directBody,request_key:randomUUID(),payment_choice:'paypal'},201,{ip:'paypal-shop'});
+ const id=(await call('admin')).orders.find(o=>o.ref===request.ref).id;
+ await call('shipping-quote',{id,shipping_cents:500});
+ await call('order-status',{...directConfirm,id});
+ await call('payments',{...issuePay,id},409);
+ const issue={...issuePay,id,provider:'paypal',checkout:true,shipping_cost:0};
+ await call('payments',{...issue,shipping_cost:600},409);
+ await call('payments',issue);
+ const p=(await call('payments')).list.find(x=>x.order_id===id);
+ assert.equal(p.fee,97);
+ const token=p.token;
+ assert.ok((await call('payment-view',{token})).checkout);
+ await call('paypal-start',{token:'x'},404);
+ await call('paypal-start',{token,amount:1},200,{auth:false});
+ await call('paypal-start',{token});
+ assert.equal(created,1);
+ assert.equal(unit.amount.value,'13.95');
+ assert.equal(unit.shipping.address.country_code,'SE');
+ await call('paypal-notify',{event_type:'CHECKOUT.ORDER.APPROVED',resource:{id:order}},400,{auth:false});
+ unit.payee.merchant_id='WRONG';
+ await call('paypal-return',{order,token},409);
+ assert.equal(charged,0);
+ unit.payee.merchant_id=merchant;
+ await call('paypal-return',{order,token},200,{auth:false});
+ await call('paypal-return',{order,token},200,{auth:false});
+ assert.equal(charged,1);
+ assert.equal((await call('payment-view',{token})).state,'paid');
+ await call('paypal-live',{disable:true,password});
+ transport=saved;
+}
+
 const expensive={...quote,cost_cents:800};
 await call('purchase-save',expensive,400);
 assert.equal((await call('admin')).purchases.find(x=>x.product_id==='oil').cost_cents,450);

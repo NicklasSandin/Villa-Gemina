@@ -51,7 +51,8 @@ export async function createOrder(db,body){
   const country=body.shipping_country;
   const postcode=text(body.shipping_postcode,'Postal code',{min:country==='IE'?0:1,max:12});
   if(!euCountries.includes(country)||!(country==='IE'&&!postcode)&&!(country==='SE'?/^[0-9]{3} ?[0-9]{2}$/:country==='ES'?/^(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3}$/:/^[a-z0-9][a-z0-9 -]{0,11}$/i).test(postcode))bad('Check delivery country and postal code.');
-  delivery={country,postcode,address:text(body.shipping_address,'Address',{min:3,max:200}),city:text(body.shipping_city,'City',{min:2,max:100})};
+  if(body.payment_choice!==undefined&&!['paypal','wise'].includes(body.payment_choice))bad('Invalid payment method.');
+  delivery={...(body.payment_choice?{payment:body.payment_choice}:{}),country,postcode,address:text(body.shipping_address,'Address',{min:3,max:200}),city:text(body.shipping_city,'City',{min:2,max:100})};
  }
  const pickup=!delivery&&body.pickup_date?futureDay(body.pickup_date):null;const dest=destination(body.destination);const stockColumn=dest==='caravaca'?'stock_caravaca':'stock';
  if(!Array.isArray(body.items)||body.items.length<1||body.items.length>100)bad('Choose one or more products.');

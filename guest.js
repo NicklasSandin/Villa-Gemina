@@ -36,6 +36,8 @@ const shopLabels={
 
  shopTitle:['Spanish delicacies','Delicias de España','Spanska delikatesser'],
  footnote:['EU delivery · Payment after confirmation','Envíos a la UE · Pago tras la confirmación','Leverans inom EU · Betalning efter bekräftelse'],
+ payChoice:['Preferred payment method','Forma de pago preferida','Önskat betalsätt'],
+ paypalLive:['After we confirm the total including shipping, we send a private payment link. Pay only once.','Una vez confirmado el total con envío, te enviaremos un enlace privado de pago. Paga solo una vez.','När vi bekräftat totalsumman inklusive frakt får du en privat betalningslänk. Betala bara en gång.'],
  sepa:['Wise Business · SEPA transfer in EUR. After confirming your order and shipping, we’ll send a private link with the total and bank details. Use your order reference and pay only once.','Wise Business · Transferencia SEPA en euros. Tras confirmar el pedido y el envío, te enviaremos un enlace privado con el total y los datos bancarios. Usa la referencia de tu pedido y paga una sola vez.','Wise Business · SEPA-överföring i euro. När vi har bekräftat ordern och frakten får du en privat länk med totalsumma och kontouppgifter. Ange orderreferensen och betala bara en gång.'],
  noWinePay:['Enquiries only for wine. Orders containing wine cannot be paid through this store.','El vino solo admite consultas. Los pedidos con vino no se pueden pagar en esta tienda.','Vin visas endast för förfrågningar. Ordrar med vin kan inte betalas via butiken.'],
  shopIntro:['Explore our selection of olive oil, honey, cheese and more. Request a quote and we’ll confirm availability and shipping to your EU address.','Descubre aceites de oliva, mieles, quesos y mucho más. Pide un presupuesto y te confirmaremos la disponibilidad y los gastos de envío a tu dirección en la UE.','Upptäck olivolja, honung, ost och andra spanska specialiteter. Be om en offert så bekräftar vi tillgång och frakt till din adress inom EU.'],
@@ -182,8 +184,11 @@ function renderBasket(){
  for(const [id,qty] of cart){const p=catalog.products.find(x=>x.id===id);if(!p)continue;total+=p.price_cents*qty;const row=el('div','cart-line'),description=el('div');description.append(el('p','',localized(p)),el('p','fine',qty+' × '+money(p.price_cents)+' = '+money(p.price_cents*qty)));const controls=el('div','cart-controls');for(const delta of [-1,1]){if(delta===1)controls.append(el('span','',qty));const button=el('button','',delta===-1?'−':'+');button.type='button';button.setAttribute('aria-label',(delta===-1?'− ':'+ ')+localized(p));button.disabled=delta===1&&(qty>=capacity(p)||countItems()>=100);button.addEventListener('click',()=>cartAdd(id,delta));controls.append(button);}const remove=el('button','remove-item',tr('remove'));remove.type='button';remove.onclick=()=>cartAdd(id,-qty);description.append(remove);
  if(qty>capacity(p))description.append(el('p','error',tr('adjust')));
  row.append(description,controls);lines.append(row);}
- $('pay-method').hidden=!hasWine&&!catalog.sepa;
- $('pay-method').textContent=tr(hasWine?'noWinePay':'sepa');
+ $('pay-choice').hidden=$('payment-choice').disabled=hasWine||!catalog.paypalLive;
+ $('payment-choice').options[0].disabled=!catalog.sepa;
+ if(catalog.paypalLive&&!catalog.sepa)$('payment-choice').value='paypal';
+ $('pay-method').hidden=!hasWine&&!catalog.sepa&&!catalog.paypalLive;
+ $('pay-method').textContent=hasWine?tr('noWinePay'):catalog.paypalLive?tr('paypalLive'):tr('sepa');
  $('shipping-summary').textContent=tr(localPickup()?'pickupNote':'costNote');
  if(countItems()>=100)lines.append(el('p','fine',tr('limit')));
  $('jump').textContent=tr('cart')+' ('+countItems()+')'+' · '+money(total);$('jump').hidden=!cart.size;
@@ -224,7 +229,7 @@ form.addEventListener('submit',async event=>{
  event.preventDefault();if(!form.reportValidity()||submit.disabled)return;const values=Object.fromEntries(new FormData(form));
  const data={destination,name:values.name,email:values.email,phone:values.phone||'',note:values.note||'',consent:values.consent==='on',language:lang,request_key:key};
  if(page==='booking')Object.assign(data,{service_id:values.service_id,start_date:values.start_date,guests:Number($('guests').value),nights:Number($('nights').value)});
- else Object.assign(data,{adult_confirmed:values.adult==='on',fulfillment_method:values.fulfillment_method,shipping_address:values.shipping_address,shipping_country:values.shipping_country,shipping_postcode:values.shipping_postcode,shipping_city:values.shipping_city,pickup_date:values.pickup_date||null,items:[...cart].map(([product_id,quantity])=>({product_id,quantity,price_cents:catalog.products.find(p=>p.id===product_id).price_cents}))});
+ else Object.assign(data,{payment_choice:values.payment_choice,adult_confirmed:values.adult==='on',fulfillment_method:values.fulfillment_method,shipping_address:values.shipping_address,shipping_country:values.shipping_country,shipping_postcode:values.shipping_postcode,shipping_city:values.shipping_city,pickup_date:values.pickup_date||null,items:[...cart].map(([product_id,quantity])=>({product_id,quantity,price_cents:catalog.products.find(p=>p.id===product_id).price_cents}))});
  submitting=true;$('destination-select').disabled=true;form.inert=true;setMessage('');updateButton();
  try{
   const r=await fetch('/api/gemina?action='+(page==='booking'?'booking':'order'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});

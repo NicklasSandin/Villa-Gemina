@@ -1,3 +1,4 @@
+import * as live from '../server/paypal-live.js';
 import {sandbox,sandboxStatus} from '../server/paypal.js';
 import {status as automation,events,setup,sendLink,wiseHook} from '../server/automation.js';
 import {payments,instruction} from '../server/payments.js';
@@ -35,10 +36,11 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
    if(method==='GET'&&action==='catalog'){
     const dest=destination(new URL(req.url).searchParams.get('destination'));
     if(!configured())return json({ready:false,destination:dest,services:publicServices.map(({resource,...s})=>s),products});
-    const db=await getDb();return json({ready:cfg.configured,...await store.getCatalog(db,dest)});
+    const db=await getDb();return json({ready:cfg.configured,paypalLive:await live.enabled(db,cfg),...await store.getCatalog(db,dest)});
    }
    if(!['POST','GET'].includes(method))throw new HttpError(405,'Method not allowed.');
    if(method==='POST'&&action==='wise-notify')return json(await wiseHook(req,getDb,cfg,env,transport));
+   if(method==='POST'&&action==='paypal-notify')return json(await live.notify(await getDb(),req,await body(req,131072),cfg,transport));
    if(method==='POST')assertOrigin(req);
    // Never fall back to local storage, fake save, or a default admin password.
    if(!configured())throw new HttpError(503,'Database setup is pending. No information has been saved.');
@@ -56,7 +58,16 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     await rateLimit(db,req,cfg,'pay-view',60);
     return json(await instruction(db,await body(req,1024),cfg));
    }
+   if(method==='POST'&&['paypal-start','paypal-return'].includes(action)){
+    await rateLimit(db,req,cfg,'paypal-public',40);
+    return json(await (action==='paypal-start'?live.start:live.sync)(db,await body(req,1024),cfg,transport));
+   }
    const current=await session(db,req,cfg);
+   if(method==='POST'&&action==='paypal-live'){
+    await rateLimit(db,req,cfg,'paypal-live',10);
+    return json(await live.connect(db,await body(req,2048),cfg,transport));
+   }
+   if(method==='POST'&&action==='paypal-sync')return json(await live.sync(db,await body(req,1024),cfg,transport,true));
    if(action==='paypal-test'&&method==='POST'){
     await rateLimit(db,req,cfg,'paypal-test',20);
     return json(await sandbox(db,cfg,await body(req,2048),transport));
@@ -74,9 +85,9 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     const b=await body(req);
     const result=await store.setOrderStatus(db,b,async(c,o)=>{
      const a=await automation(c,cfg,env);
-     if(!a.account||!a.from)return {ok:true,notice:'Ordern är bekräftad. Skapa och dela betalningslänken manuellt under Betalningar.'};
+     if((!a.account&&!a.live)||!a.from)return {ok:true,notice:'Ordern är bekräftad. Skapa och dela betalningslänken manuellt under Betalningar.'};
      if(!b.billing)throw new HttpError(409,'Uppdatera ordervyn och fyll i kostnaderna för automatisk betalningslänk.');
-     await payments(db,{...b.billing,id:o.id,op:'issue',provider:'wise'},cfg,env,c);
+     await payments(db,{...b.billing,id:o.id,op:'issue',checkout:b.billing.checkout===true,provider:b.billing.checkout===true?'paypal':'wise'},cfg,env,c);
      const row=(await c.query("UPDATE vg_payments SET mail_state='queued' WHERE order_id=$1 RETURNING id",[o.id])).rows[0];
      return {ok:true,queued:row.id};
     });
