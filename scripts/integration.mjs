@@ -3,7 +3,7 @@ import {calculatePurchase,floor35} from '../data/pricing.js';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {randomUUID} from 'node:crypto';
-import {initialize} from '../server/database.js';
+import {initialize,ensureSetup} from '../server/database.js';
 import {schema} from '../server/schema.js';
 import {makeHandler} from '../api/gemina.js';
 import {addDays,today,capacityAvailable} from '../server/validation.js';
@@ -14,6 +14,11 @@ const query=async(sql,args=[])=>{const r=await pg.query(sql,args).catch(e=>{cons
 const db={query,connect:async()=>({query,release(){}})};
 await initialize(db);
 await initialize(db); // idempotent schema/catalog setup
+// An up-to-date catalogue needs just one setup query and no migration lock.
+await ensureSetup({query,connect:async()=>{throw Error('Unexpected schema reinstallation')}});
+await query("UPDATE vg_setup SET value='old' WHERE key='schema-revision'");
+await ensureSetup(db);
+await ensureSetup({query,connect:async()=>{throw Error('Schema revision not updated')}});
 const email='test@example.invalid', password='test-only-not-a-real-password-2026';
 const env={ADMIN_EMAIL:email,ADMIN_PASSWORD:password,APP_SECRET:'test-only-secret-not-for-production'};
 let transport=()=>{throw Error('unexpected mail')};

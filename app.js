@@ -24,6 +24,13 @@ const money=(amount)=>new Intl.NumberFormat(locales[language],{style:'currency',
 const translateLabel=(labels)=>labels[langIndex[language]] || labels[0];
 function setLanguage(next){
  language=next;document.documentElement.lang=next;
+ const labels={
+  en:['Skip to content','Main navigation','Language','Close','Villa Gemina home'],
+  es:['Saltar al contenido','Navegación principal','Idioma','Cerrar','Inicio de Villa Gemina'],
+  sv:['Hoppa till innehållet','Huvudmeny','Språk','Stäng','Villa Geminas startsida']
+ }[next];
+ document.querySelector('.skip').textContent=labels[0];
+ ['#navigation','.languages','#close-lightbox','.header .brand'].forEach((selector,i)=>document.querySelector(selector)?.setAttribute('aria-label',labels[i+1]));
  try{localStorage.setItem('villa-language',next)}catch{}
  all('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===next)));
  all('[data-t]').forEach(el=>{el.innerHTML=translations[next]?.[el.dataset.t]??defaultCopy.get(el.dataset.t)});

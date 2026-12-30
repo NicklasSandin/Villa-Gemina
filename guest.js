@@ -105,6 +105,7 @@ function setMessage(text,style){message.textContent=text;message.className='form
 function renderLocale(){
  document.title=tr(page==='shop'?'shopTitle':'bookingTitle')+' | Villa Gemina';
  document.querySelector('.service-banner img').alt='';
+ document.querySelector('.languages').setAttribute('aria-label',{en:'Language',es:'Idioma',sv:'Språk'}[lang]);
  document.documentElement.lang=lang;syncLocationLinks();document.querySelectorAll('[data-i]').forEach(n=>n.textContent=tr(n.dataset.i));document.querySelectorAll('[data-lang]').forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.lang===lang)));
  if(!loaded)$('service-status').textContent=tr('loading');else if(!catalog.ready)$('service-status').textContent=tr('notReady');else $('service-status').textContent='';
  if(page==='booking')renderSelect();else {countries();renderShop();}updateButton();
@@ -129,40 +130,55 @@ function cartAdd(id,delta){
  const next=(cart.get(id)||0)+delta;
  if(delta>0&&(next>capacity(p)||countItems()>=100))return;
  if(next<=0)cart.delete(id);else cart.set(id,next);
- key=crypto.randomUUID();done=false;setMessage('');saveBasket();renderShop();
+ key=crypto.randomUUID();done=false;setMessage('');saveBasket();renderBasket();
 }
 function renderShop(){
- const root=$('product-grid'),lines=$('cart-lines');root.replaceChildren();lines.replaceChildren();const category=$('filter').value;
+ const root=$('product-grid');root.replaceChildren();const category=$('filter').value;
  const label=id=>sections[id]?.[['en','es','sv'].indexOf(lang)]||id;
  const filter=$('filter');
  const custom=[...new Set(catalog.products.filter(p=>!retailById[p.id]).map(p=>p.category))];
  filter.replaceChildren(new Option(tr('all'),'all'),...Object.keys(sections).map(k=>new Option(label(k),k)),new Option(tr('bakery'),'Pistrinum'),new Option(tr('deli'),'Mercatus'),...custom.filter(x=>!['Mercatus','Pistrinum'].includes(x)).map(x=>new Option(x,'custom:'+x)));
  filter.value=category||'all';
  const matches=p=>category==='all'||(category==='wine'?retailById[p.id]?.wine:retailById[p.id]?.section===category||p.category===category||'custom:'+p.category===category);
- const hasWine=[...cart.keys()].some(id=>retailById[id]?.wine);
- $('wine-check').hidden=!hasWine;$('adult').required=hasWine;$('adult').disabled=!hasWine;
- if(!hasWine)$('adult').checked=false;
  const clean=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const query=clean($('search').value.trim()),range=$('range').value;
  for(const p of catalog.products.filter(p=>matches(p)&&(range==='all'||productForDestination(p.id,range))&&clean([localized(p),p.name_sv,p.name_es,p.name_en,label(retailById[p.id]?.section),retailById[p.id]?.wine?'vin vino wine':'',loc(retailById[p.id]?.description)].join(' ')).includes(query))){
  const info=retailById[p.id],card=el('article','product-card');card.id='sku-'+p.id;if(p.id===preferredProduct)card.classList.add('featured-product');
  const photo=culinaryPhoto(info?.photo,lang,localized(p));if(photo)card.append(photo);
  const group=el('div','product-card-heading');group.append(el('span','product-category',label(info?.section)||p.category));if(info&&info.where!=='both')group.append(el('span','product-region',info.where==='priego'?'Priego':'Caravaca'));card.append(group,el('h3','',localized(p)));if(info)card.append(el('p','product-description',loc(info.description)));
- const stock=stockFor(p),n=cart.get(p.id)||0;
+ const stock=stockFor(p);
  const unavailable=localPickup()&&!productForDestination(p.id,destination);
  const labelText=unavailable?tr('shipping'):stock==null?tr('available'):stock===0?tr('outOfStock'):tr('inStock')+' '+stock;
  card.append(el('p','product-price',money(p.price_cents)),el('p','product-availability',labelText));
- const add=el('button','btn dark',n?tr('added')+' · '+n+'   +':tr('request'));
- add.type='button';add.disabled=!catalog.ready||n>=capacity(p)||countItems()>=100;
+ const add=el('button','btn dark');
+ add.type='button';add.dataset.sku=p.id;
  add.addEventListener('click',()=>cartAdd(p.id,1));card.append(add);root.append(card);}
  $('matches').textContent=root.children.length+' / '+catalog.products.length;
- $('wine-note').hidden=!hasWine&&!catalog.products.some(p=>retailById[p.id]?.wine&&$('sku-'+p.id));
+
  document.querySelectorAll('[data-group]').forEach(b=>{b.textContent=label(b.dataset.group);b.setAttribute('aria-pressed',String(category===b.dataset.group))});
+ if(loaded&&!root.children.length)root.append(el('p','fine',tr('none')));
+ renderBasket();
+}
+function renderBasket(){
+ const lines=$('cart-lines');lines.replaceChildren();
+ const hasWine=[...cart.keys()].some(id=>retailById[id]?.wine);
+ $('wine-check').hidden=!hasWine;$('adult').required=hasWine;$('adult').disabled=!hasWine;
+ if(!hasWine)$('adult').checked=false;
+ const count=countItems();
+ let visibleWine=false;
+ const products=new Map(catalog.products.map(p=>[p.id,p]));
+ for(const add of document.querySelectorAll('#product-grid button[data-sku]')){
+  const id=add.dataset.sku,p=products.get(id),n=cart.get(id)||0;
+  const title=n?tr('added')+' · '+n+'   +':tr('request');
+  if(add.textContent!==title)add.textContent=title;
+  add.disabled=!catalog.ready||n>=capacity(p)||count>=100;
+  if(retailById[id]?.wine)visibleWine=true;
+ }
+ $('wine-note').hidden=!hasWine&&!visibleWine;
  let total=0;
  for(const [id,qty] of cart){const p=catalog.products.find(x=>x.id===id);if(!p)continue;total+=p.price_cents*qty;const row=el('div','cart-line'),description=el('div');description.append(el('p','',localized(p)),el('p','fine',qty+' × '+money(p.price_cents)+' = '+money(p.price_cents*qty)));const controls=el('div','cart-controls');for(const delta of [-1,1]){if(delta===1)controls.append(el('span','',qty));const button=el('button','',delta===-1?'−':'+');button.type='button';button.setAttribute('aria-label',(delta===-1?'− ':'+ ')+localized(p));button.disabled=delta===1&&(qty>=capacity(p)||countItems()>=100);button.addEventListener('click',()=>cartAdd(id,delta));controls.append(button);}const remove=el('button','remove-item',tr('remove'));remove.type='button';remove.onclick=()=>cartAdd(id,-qty);description.append(remove);
  if(qty>capacity(p))description.append(el('p','error',tr('adjust')));
  row.append(description,controls);lines.append(row);}
- if(loaded&&!root.children.length)root.append(el('p','fine',tr('none')));
  $('shipping-summary').textContent=tr(localPickup()?'pickupNote':'costNote');
  if(countItems()>=100)lines.append(el('p','fine',tr('limit')));
  $('jump').textContent=tr('cart')+' ('+countItems()+')'+' · '+money(total);$('jump').hidden=!cart.size;
@@ -172,7 +188,7 @@ function renderShop(){
 function updateButton(){submit.disabled=wrongFarm()||submitting||done||!catalog.ready||(page==='shop'&&(!cart.size||invalidBasket()))||(page==='booking'&&!catalog.services.length);submit.textContent=submitting?tr('sending'):tr(page==='booking'?'sendBooking':'sendOrder');}
 async function loadCatalog(){
  const seq=++loadSeq;const selected=destination;loaded=false;catalog={ready:false,services:[],products:[]};renderLocale();
- try{const r=await fetch('/api/gemina?action=catalog&destination='+encodeURIComponent(selected),{cache:'no-store'});if(!r.ok)throw Error('catalog');const result=await r.json();if(seq!==loadSeq)return;catalog=result;if(page==='shop'&&catalog.ready)restoreBasket();}
+ try{const r=await fetch('/api/gemina?action=catalog&destination='+encodeURIComponent(selected),{cache:'no-store',priority:'high'});if(!r.ok)throw Error('catalog');const result=await r.json();if(seq!==loadSeq)return;catalog=result;if(page==='shop'&&catalog.ready)restoreBasket();}
  catch{if(seq!==loadSeq)return;catalog.ready=false;setMessage(tr('error'),'error');}finally{if(seq===loadSeq){loaded=true;renderLocale();if(page==='shop'&&preferredProduct){ const card=$('sku-'+preferredProduct);if(card)card.scrollIntoView({block:'center',behavior:'instant'}); }}}
 }
 function syncLocationLinks(){

@@ -12,6 +12,20 @@ function getPool(){
  if(!pool)pool=new pg.Pool({connectionString:process.env.DATABASE_URL||process.env.POSTGRES_URL,max:3,connectionTimeoutMillis:8000,idleTimeoutMillis:10000,statement_timeout:12000});
  return pool;
 }
+// Check the schema and seed revisions before repeating DDL on a cold start.
+// Product availability, names and prices are still read live for every request.
+const revision=JSON.stringify(schema);
+const steps=['catalog-v1','destinations-v2','culinary-retail-v3','eu-shop-v6','margin35-v3'];
+export async function ensureSetup(db){
+ try{
+  const {rows}=await db.query(`SELECT 1 FROM vg_setup WHERE key='schema-revision' AND value=$1
+   AND (SELECT COUNT(*) FROM vg_setup WHERE key=ANY($2::text[]))=$3`,[revision,steps,steps.length]);
+  if(rows.length)return;
+ }catch(error){
+  if(error.code!=='42P01')throw error; // First run without the setup table.
+ }
+ await initialize(db);
+}
 export async function initialize(db){
  const client=await db.connect();
  try{
@@ -51,12 +65,14 @@ export async function initialize(db){
    await client.query("INSERT INTO vg_setup(key,value) VALUES('eu-shop-v6','1')");
   }
   await reprice(client);
+  await client.query("INSERT INTO vg_setup(key,value) VALUES('schema-revision',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[revision]);
   await client.query('COMMIT');
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }
 export async function database(){
- const p=getPool();if(!ready)ready=initialize(p).catch(e=>{ready=null;throw e;});await ready;return p;
+ const p=getPool();if(!ready)ready=ensureSetup(p).catch(e=>{ready=null;throw e;});await ready;return p;
 }
 export async function transaction(db,fn){
  const c=await db.connect();try{await c.query('BEGIN');const result=await fn(c);await c.query('COMMIT');return result;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
 }
+

@@ -14,6 +14,9 @@ const copyExtra={
 };
 let lang='en';try{const s=localStorage.getItem('villa-language');if(['en','es','sv'].includes(s))lang=s}catch{}
 function render(next){lang=next;document.documentElement.lang=lang;try{localStorage.setItem('villa-language',lang)}catch{}
+ document.title='Villa Gemina | '+destinationUI.choose[lang];
+ document.querySelector('.languages').setAttribute('aria-label',{en:'Language',es:'Idioma',sv:'Språk'}[lang]);
+ document.querySelector('.header .brand').setAttribute('aria-label',{en:'Villa Gemina home',es:'Inicio de Villa Gemina',sv:'Villa Geminas startsida'}[lang]);
  document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===lang)));
  document.querySelectorAll('[data-ui]').forEach(el=>el.textContent=(copyExtra[el.dataset.ui]||destinationUI[el.dataset.ui])[lang]);
  for(const id of destinationIds){const d=destinations[id];document.getElementById(id+'-region').textContent=d.region[lang];document.getElementById(id+'-short').textContent=d.short[lang];document.getElementById(id+'-credit').replaceChildren(photoCredit(photos[id],lang));}
