@@ -37,3 +37,19 @@
 .shop-cart .cart-controls{flex-shrink:0}
 #form-message{scroll-margin-block:105px 16px}
 @media(max-width:600px){.shop-cart .cart-controls button{width:38px;height:38px}.shop-layout .shop-top select{width:100%}.shop-top label{width:100%}.shop-cart{scroll-margin-top:120px}}
+
+.drop-board .toolbar button[aria-pressed=true]{background:var(--olive);color:#fff}
+.drop-board .toolbar{margin-block:1rem}
+.drop-board summary{cursor:pointer;text-decoration:underline}
+.drop-board details{margin-block:.7rem}
+.drop-board .small-btn{margin:.2rem}
+.drop-board textarea{width:100%;font:inherit}
+.drop-board .data-table td{min-width:8rem;overflow-wrap:anywhere}
+.drop-board .data-table td:first-child{min-width:12rem}
+.drop-card{border-top:1px solid var(--line);padding:1.2rem 0;overflow-wrap:anywhere}
+.drop-card strong{margin-right:.75rem}
+.drop-card p{max-width:78ch}
+.drop-card a{display:inline-block;margin-right:1rem;text-decoration:underline;color:#754326;font-size:.88rem}
+.drop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-block:1rem}
+.drop-grid label{display:grid;gap:.25rem;font-size:.9rem;align-content:end}
+.drop-grid input,.drop-grid select{width:100%;min-width:0}

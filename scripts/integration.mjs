@@ -91,6 +91,30 @@ assert.equal(review.filter(p=>p.price_cents<=procurement.sourcing.entries[p.id].
 // No network calls. Exercise the handler boundary and the real database.
 await call('rfq',undefined,401,{auth:false});
 const board=await call('rfq');
+import {economics} from '../data/drop.js';
+await call('dropshipping',undefined,401,{auth:false});
+const dropBoard=await call('dropshipping');
+assert.equal(dropBoard.originals.length,39);
+assert.equal(dropBoard.extra.length,9);
+assert.equal(dropBoard.extra.filter(v=>v.group==='Eget program').length,6);
+assert.equal(dropBoard.originals.flatMap(v=>v.items).length,80);
+for(const v of [...dropBoard.originals,...dropBoard.extra]){
+ assert.ok(v.contact&&v.note&&v.links.length);
+ for(const u of v.links)assert.ok(new URL(u).protocol==='https:');
+}
+const dropQuote={product:'Test product',supplier:'Test vendor',country:'SE',source:'Trial terms',valid:'2027-03-31',qty:1,price:1100,vat:1000,cost:610,extra:40,ship:0,billed:0,shipVat:1000,fee:0,fixed:0};
+assert.equal(economics(dropQuote).margin,35);
+assert.equal(economics({...dropQuote,ship:600,billed:660}).passes,false);
+assert.equal(economics({...dropQuote,ship:600,billed:660}).cap,400);
+assert.equal(economics({...dropQuote,qty:2,fee:150,fixed:25}).cap,581);
+assert.equal(economics({...dropQuote,cost:null}).margin,null);
+await call('dropshipping',dropQuote,401,{auth:false});
+await call('dropshipping',dropQuote,403,{origin:'https://other.test'});
+await call('dropshipping',{...dropQuote,ship:-1},400);
+await call('dropshipping',{...dropQuote,country:'US'},400);
+await call('dropshipping',dropQuote,201);
+assert.deepEqual((await call('dropshipping')).saved[0].payload,dropQuote);
+assert.ok(!JSON.stringify(await call('catalog',undefined,200,{auth:false})).includes('Trial terms'));
 assert.equal(board.vendors.length,39);
 assert.equal(new Set(board.vendors.map(v=>v.address)).size,39);
 assert.equal(board.vendors.flatMap(v=>v.items).length,80);

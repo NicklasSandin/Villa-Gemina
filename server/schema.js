@@ -1,5 +1,8 @@
 // Additive and idempotent schema; automatically installed once in the configured database.
 export const schema = [
+`CREATE TABLE IF NOT EXISTS vg_drop_quotes (
+ id bigserial PRIMARY KEY, payload jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+)`,
 `CREATE TABLE IF NOT EXISTS vg_resources (
  id text PRIMARY KEY, name text NOT NULL, capacity integer NOT NULL CHECK(capacity BETWEEN 0 AND 10000)
 )`,

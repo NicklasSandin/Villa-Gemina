@@ -41,6 +41,7 @@ function letter(v,reminder){
  '',...v.items.map(x=>'• '+x.label),'',
  '¿Podrían indicar el precio neto sin IVA, el formato y las unidades por caja, el pedido mínimo, los descuentos por volumen y la vigencia de la oferta?',
  '¿Ofrecen envío directo al consumidor con embalaje neutro? Indiquen países y códigos postales admitidos, pedido mínimo, coste por paquete, seguimiento, plazos, actualización de existencias y gestión de daños y devoluciones. Incluyan ingredientes, alérgenos y requisitos de transporte en frío, si procede.',
+ 'Para España peninsular, Portugal, Francia, Alemania, Suecia y Finlandia, detallen por país la tarifa neta de 1, 2 y 5 kg, recargos por zona, coste de preparación y posibilidad de combinar referencias. Confirmen EAN, peso embalado, precio neto por unidad terminada, pedido de prueba y validez de la oferta.',
  'Indiquen también el origen, los plazos y los portes a Priego de Córdoba y a Caravaca de la Cruz por separado. Nos interesan las condiciones de reventa, conservación y caducidad.',
  '', 'Pueden responder a este correo o utilizar el enlace privado al final del mensaje. Esta consulta no constituye un pedido.',
  '', 'Muchas gracias,','Villa Gemina'].join('\n');
@@ -131,5 +132,27 @@ export async function dispatch(db,b,env,cfg,transport){
 export async function closeRequest(db,b){
  const r=await db.query('UPDATE vg_rfq SET closed=true WHERE id=$1 AND NOT closed RETURNING id',[uuid(b.id)]);
  if(!r.rows.length)conflict('Redan avslutad.');
+ return {ok:true};
+}
+
+import {review} from './review.js';
+import {euCountries} from '../data/retail.js';
+import {day} from './validation.js';
+export async function dropBoard(db){
+ const originals=[...vendors.values()].map(({name,address,phone,items})=>({
+  name,contact:[address,phone].filter(Boolean).join(' · '),items,...review.original[name]
+ }));
+ const {rows}=await db.query('SELECT payload,created_at FROM vg_drop_quotes ORDER BY created_at DESC LIMIT 300');
+ return {checked:review.checked,originals,extra:review.extra,samples:review.samples,saved:rows};
+}
+export async function saveDrop(db,b){
+ const q={};
+ for(const [k,max] of Object.entries({supplier:160,product:200,source:400,country:2}))
+  q[k]=text(b[k],k,{min:2,max});
+ if(!euCountries.includes(q.country))bad('Ogiltigt land');
+ q.valid=day(b.valid);
+ for(const k of ['qty','price','vat','cost','extra','ship','billed','shipVat','fee','fixed'])
+  q[k]=integer(b[k],k,['qty','cost','price'].includes(k)?1:0,k==='qty'?20:['vat','shipVat','fee'].includes(k)?10000:10000000);
+ await db.query('INSERT INTO vg_drop_quotes(payload) VALUES($1::jsonb)',[JSON.stringify(q)]);
  return {ok:true};
 }

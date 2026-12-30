@@ -1,5 +1,5 @@
 import {fundingPlans,importFunding} from '../server/funding.js';
-import {dashboard,dispatch,answer,closeRequest} from '../server/rfq.js';
+import {dropBoard,saveDrop,dashboard,dispatch,answer,closeRequest} from '../server/rfq.js';
 import {meeting,archive} from '../server/meetings.js';
 
 import {database,hasDatabase} from '../server/database.js';
@@ -49,6 +49,8 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     return json(await answer(db,await body(req),cfg.secret));
    }
    const current=await session(db,req,cfg);
+   if(action==='dropshipping'&&method==='GET')return json(await dropBoard(db));
+   if(action==='dropshipping'&&method==='POST')return json(await saveDrop(db,await body(req)),201);
    if(action==='funding'&&method==='GET'){const plans=await fundingPlans(db);return json({plan:plans.priego,plans});}
    if(action==='funding'&&method==='POST')return json(await importFunding(db,await body(req,48000)),201);
    if(method==='GET'&&action==='rfq')return json(await dashboard(db,env));
