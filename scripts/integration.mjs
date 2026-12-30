@@ -367,6 +367,59 @@ await call('payments',{...paidPay,op:'refunded',receipt:'TEST-REFUND'});
 assert.equal((await call('payments')).list[0].state,'refunded');
 console.log('PASS: bank setup, private SEPA instructions, renewal, payment, refund and shipment gates.');
 console.log('PASS: direct shipping, supplier agreement, price change, freight, cancellation, tracking and stock isolation.');
+// Exercise automation without contacting a mail service or a bank.
+{
+ const {wiseHook}=await import('../server/automation.js');
+ const {generateKeyPairSync,sign}=await import('node:crypto');
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const subscription=randomUUID();
+ const conf={kind:'wise',subscription,profile:'111',balance:'222',details:'333',password};
+ await call('automation',conf,401,{auth:false});
+ await call('automation',conf);
+ await call('automation',{kind:'mail',from:'order@villagemina.store',key:'re_mock_test_only',password});
+ const order=await call('order',{...directBody,request_key:randomUUID()},201,{ip:'automate'});
+ const id=(await call('admin')).orders.find(x=>x.ref===order.ref).id;
+ await call('shipping-quote',{id,shipping_cents:500});
+ const confirmation={...directConfirm,id,billing:issuePay};
+ await call('order-status',{...confirmation,billing:{...issuePay,shipping_cost:900}},409);
+ assert.equal((await call('admin')).orders.find(x=>x.id===id).status,'pending');
+ const sent=[];
+ transport=async(url,options)=>{sent.push([url,JSON.parse(options.body)]);return Response.json({id:'test-email'})};
+ await call('order-status',confirmation);
+ assert.equal(sent.length,1);assert.equal(sent[0][0],'https://api.resend.com/emails');
+ const pay=(await call('payments')).list.find(x=>x.order_id===id);
+ assert.equal(pay.mail_state,'sent');assert.ok(sent[0][1].text.includes('pay.html#'+pay.token));
+ assert(!sent[0][1].text.includes(payView.iban));
+ await call('send-link',{payment:pay.id},409);
+ assert.equal(sent.length,1);
+ const now=new Date(Date.now()+1000).toISOString();
+ const hook=(type,data,extra={},fetcher=transport)=>{
+  const body=JSON.stringify({subscription_id:subscription,event_type:type,data});
+  const req=new Request('https://villa.test/api/gemina?action=wise-notify',{method:'POST',body,headers:{'X-Signature-SHA256':sign('RSA-SHA256',Buffer.from(body),privateKey).toString('base64'),...extra}});
+  return wiseHook(req,async()=>db,getConfig(env),env,fetcher,publicKey);
+ };
+ const credit={transaction_type:'credit',step_id:1234,resource:{profile_id:111},balance_id:222,currency:'EUR',amount:13.95,occurred_at:now};
+ await assert.rejects(hook('balances#update',credit,{'X-Signature-SHA256':'bad'}));
+ await hook('balances#update',credit,{'X-Test-Notification':'true'});
+ assert.equal((await call('payments')).events.length,0);
+ await hook('balances#update',credit);await hook('balances#update',credit);
+ assert.equal((await call('payments')).events.length,1);
+ assert.equal((await call('admin')).orders.find(x=>x.id===id).payment_state,'open');
+ env.WISE_INCOMING_TOKEN='mock';
+ const incoming=(tx,amount)=>hook('incoming-transfer#credited',{incoming_transfer_id:tx},{},async()=>Response.json({
+  id:tx,profileId:111,balanceId:'222',accountDetailsId:'333',state:'CREDITED',scheme:'SEPA',creditedTime:now,
+  unstructuredReference:order.ref,amounts:{credited:{value:amount,currency:'EUR'}}
+ }));
+ await incoming(randomUUID(),12);
+ assert.equal((await call('admin')).orders.find(x=>x.id===id).payment_state,'open');
+ const tx=randomUUID();await incoming(tx,13.95);await incoming(tx,13.95);
+ assert.equal((await call('admin')).orders.find(x=>x.id===id).payment_state,'paid');
+ assert.equal((await call('payments')).events.filter(e=>e.matched).length,1);
+ delete env.WISE_INCOMING_TOKEN;
+ await call('automation',{kind:'mail',disable:true,password});
+ console.log('PASS: atomic payment, mail delivery, idempotency, signed Wise webhook, review and exact match');
+}
+
 const expensive={...quote,cost_cents:800};
 await call('purchase-save',expensive,400);
 assert.equal((await call('admin')).purchases.find(x=>x.product_id==='oil').cost_cents,450);

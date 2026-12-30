@@ -4,9 +4,9 @@ const amount=(key,label,value='')=>({key,label,type:'number',min:0,step:0.01,val
 const check=label=>({key:'checked',label,type:'checkbox',full:true});
 const password={key:'password',label:'Bekräfta med ditt lösenord till Villa Gemina Admin',type:'password',full:true};
 const date=v=>v?new Date(v).toLocaleString('sv-SE',{dateStyle:'short',timeStyle:'short'}):'';
-export async function renderPayments(root,{api,data,el,button,panel,note,euro,metric,table,multiline,go,edit,csv,statuses,retailById}){
+export async function renderPayments(root,{api,mutate,data,el,button,panel,note,euro,metric,table,multiline,go,edit,csv,statuses,retailById}){
  root.append(note('Hämtar betalningar…'));
- const {bank,paypal,list}=await api('payments');
+ const {bank,paypal,list,automation:a,events}=await api('payments');
  root.replaceChildren();
  const setup=panel('Betalsätt'),buttons=el('div',null,'toolbar');
  setup.append(multiline('Wise Business · SEPA',bank?bank.holder+' · IBAN •••• '+bank.suffix:'Ej aktiverat'),
@@ -21,6 +21,25 @@ export async function renderPayments(root,{api,data,el,button,panel,note,euro,me
  if(bank)buttons.append(button('Pausa Wise',()=>edit('Pausa nya Wise-betalningar',[password],'payments',v=>({...v,op:'disable'}))));
  setup.append(buttons,multiline('PayPal Business · '+(paypal?'Manuell fakturering':'Förberett, avstängt')),
  note('Efter godkännande av verksamheten kan PAYPAL_INVOICING_ENABLED=true aktiveras i Vercel. Skapa då fakturan i PayPal, registrera fakturanumret här och skicka den från PayPal. Ingen automatisk debitering eller synkronisering.'));
+ const auto=panel('Automatisering');
+ auto.append(multiline('Betalningsmejl · Resend',a.from?'Avsändare konfigurerad · '+a.from:'Avstängt · dela länkar manuellt'),
+ note('Verifiera villagemina.store i Resend. Använd en nyckel med enbart sändningsrätt och stäng av klickspårning för privata länkar. När avsändaren är ansluten skapas och skickas länken vid orderbekräftelse efter marginalkontrollen.'),
+ button(a.from?'Ändra avsändare':'Anslut Resend',()=>edit('Betalningsmejl',[
+ {key:'from',type:'email',label:'Verifierad adress på villagemina.store',value:a.from||'order@villagemina.store',full:true},
+ {key:'key',label:'Resend API-nyckel · endast sändning',type:'password',full:true},password
+ ],'automation',v=>({...v,kind:'mail'}))));
+ const disable=(kind,label)=>button(label,()=>edit(label,[password],'automation',v=>({...v,kind,disable:true})));
+ if(a.from)auto.append(disable('mail','Pausa mejl'));
+ auto.append(multiline('Wise · insättningar',a.automatic?'Automatisk matchning konfigurerad':a.watch?'Notiser konfigurerade · manuell avstämning':'Ingen notis ansluten'),
+ note('Om Wise ger tillgång, skapa en prenumeration på balances#update för EUR-notiser. Endast med särskild åtkomst till Incoming Transfers och WISE_INCOMING_TOKEN på servern kan du i stället använda incoming-transfer#credited för automatisk matchning.'),
+ note('https://www.villagemina.store/api/gemina?action=wise-notify'),
+ button('Konfigurera Wise-notiser',()=>edit('Wise · anslut prenumeration',[
+ {key:'subscription',label:'Prenumerations-ID från Wise (UUID)',full:true},{key:'profile',label:'Företagets profil-ID'},{key:'balance',label:'Saldo-ID för EUR'},
+ {key:'details',label:'Account details ID för automatisk matchning (valfritt)',required:false,full:true},password
+ ],'automation',v=>({...v,kind:'wise'}))));
+ if(a.watch)auto.append(disable('wise','Pausa notiser'));
+ if(events.length)auto.append(note('Kontrollera insättningar hos Wise. Att dölja en notis ändrar inte betalstatus.'),
+ table(['Tid','Insättning','Referens','Resultat',''],events.map(e=>[date(e.occurred),euro(e.amount),multiline(e.ref||'Referens saknas',e.movement),e.matched?'Matchad':'Kontrollera i Wise',button('Dölj',()=>mutate('automation',{kind:'review',movement:e.movement}))])));
  const totals=el('div',null,'metrics');
  for(const state of ['open','paid','refunded']){
   const rows=list.filter(p=>p.state===state);
@@ -51,7 +70,7 @@ export async function renderPayments(root,{api,data,el,button,panel,note,euro,me
   return [multiline(o.ref,o.contact_email),euro(o.total_cents),euro(o.shipping_cents),euro(o.total_cents+o.shipping_cents),opts];
  })));
  const ledger=panel('Avstämning'),target=el('div'),bar=el('div',null,'toolbar');
- ledger.append(note('Skicka länken personligen till kunden. Den gäller i sju dagar. Kontrollera belopp och referens i Wise eller PayPal innan du registrerar en betalning. Kontrollera även utgångna länkar. Återbetalningar görs hos betaltjänsten och registreras sedan här. Registret ändrar inte ekonomiboken.'));
+ ledger.append(note('Kontrollera mejlstatus innan du delar länken manuellt. Den gäller i sju dagar. Kontrollera belopp och referens i Wise eller PayPal innan du registrerar en betalning. Kontrollera även utgångna länkar. Återbetalningar görs hos betaltjänsten och registreras sedan här. Registret ändrar inte ekonomiboken.'));
  const search=el('input');search.type='search';search.placeholder='Order, e-post eller transaktions-ID';search.setAttribute('aria-label',search.placeholder);
  const select=el('select');select.setAttribute('aria-label','Betalstatus');
  for(const [id,label] of Object.entries({'':'Alla statusar',...stateNames}))select.add(new Option(label,id));
@@ -66,6 +85,10 @@ export async function renderPayments(root,{api,data,el,button,panel,note,euro,me
   const box=el('div',null,'table-actions');
   if(p.state==='open'){
    if(p.token){
+    const labels={sent:'Mottaget av Resend',failed:'Utskick ej bekräftat',queued:'Köat',sending:'Utskick påbörjat'};
+    box.append(note(labels[p.mail_state]||'Ej mejlad av systemet'));
+    if(a.from&&p.mail_state!=='sent'&&Date.parse(p.expires)>Date.now()&&(!p.mail_started||Date.now()-Date.parse(p.mail_started)<82800000))
+     box.append(button('Mejla länken',()=>{if(confirm('Skicka betalningslänk till '+p.contact_email+'?'))mutate('send-link',{payment:p.id})}));
     const link='https://www.villagemina.store/pay.html#'+p.token;
     if(Date.parse(p.expires)>Date.now()){
      const copy=button('Kopiera kundlänk',async()=>{try{await navigator.clipboard.writeText(link);copy.textContent='Kopierad'}catch{prompt('Kopiera länken till '+p.contact_email,link)}});
@@ -88,5 +111,5 @@ export async function renderPayments(root,{api,data,el,button,panel,note,euro,me
  ])))}
  search.oninput=draw;select.onchange=draw;
  bar.append(search,select,button('Exportera CSV',()=>csv('villa-gemina-betalningar',['Order','Metod','Status','EUR','Avgift EUR','Betald','Transaktion','Återbetald','Återbetalning'],filtered().map(p=>[p.ref,p.provider,stateNames[p.state],p.amount/100,p.fee/100,p.paid_at,p.receipt,p.refunded_at,p.refund]))));
- ledger.append(bar,target);draw();root.append(totals,setup,queue,ledger);
+ ledger.append(bar,target);draw();root.append(totals,setup,auto,queue,ledger);
 }

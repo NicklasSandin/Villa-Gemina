@@ -105,7 +105,7 @@ export async function quoteShipping(db,body){
   await audit(c,'order:shipping',id);return {ok:true};
  });
 }
-export async function setOrderStatus(db,body){
+export async function setOrderStatus(db,body,onConfirm){
  const id=uuid(body.id),status=text(body.status,'Status',{min:1,max:20});
  return transaction(db,async c=>{
   const order=await one(c,'SELECT * FROM vg_orders WHERE id=$1 FOR UPDATE',[id]);if(!order)missing();
@@ -171,7 +171,9 @@ export async function setOrderStatus(db,body){
     if(!result.rowCount)conflict('Verify inventory before changing this order.');
    }
   }
-  await c.query('UPDATE vg_orders SET status=$2,updated_at=now() WHERE id=$1',[id,status]);await audit(c,'order:'+status,id);return {ok:true};
+  await c.query('UPDATE vg_orders SET status=$2,updated_at=now() WHERE id=$1',[id,status]);await audit(c,'order:'+status,id);
+  if(onConfirm&&status==='confirmed'&&order.delivery)return onConfirm(c,order);
+  return {ok:true};
  });
 }
 export async function saveCustomer(db,body){

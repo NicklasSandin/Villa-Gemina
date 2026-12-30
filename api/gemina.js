@@ -1,3 +1,4 @@
+import {status as automation,events,setup,sendLink,wiseHook} from '../server/automation.js';
 import {payments,instruction} from '../server/payments.js';
 import {fundingPlans,importFunding} from '../server/funding.js';
 import {supplierMail,dropBoard,saveDrop,dashboard,dispatch,answer,closeRequest} from '../server/rfq.js';
@@ -36,6 +37,7 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     const db=await getDb();return json({ready:cfg.configured,...await store.getCatalog(db,dest)});
    }
    if(!['POST','GET'].includes(method))throw new HttpError(405,'Method not allowed.');
+   if(method==='POST'&&action==='wise-notify')return json(await wiseHook(req,getDb,cfg,env,transport));
    if(method==='POST')assertOrigin(req);
    // Never fall back to local storage, fake save, or a default admin password.
    if(!configured())throw new HttpError(503,'Database setup is pending. No information has been saved.');
@@ -54,7 +56,33 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     return json(await instruction(db,await body(req,1024),cfg));
    }
    const current=await session(db,req,cfg);
+   if(action==='automation'&&method==='POST'){
+    const b=await body(req,2048);
+    await rateLimit(db,req,cfg,'automation',b.kind==='review'?100:8);
+    return json(await setup(db,b,cfg));
+   }
+   if(action==='send-link'&&method==='POST'){
+    await rateLimit(db,req,cfg,'send-link',50);
+    return json(await sendLink(db,(await body(req)).payment,cfg,env,transport));
+   }
+   if(method==='POST'&&action==='order-status'){
+    const b=await body(req);
+    const result=await store.setOrderStatus(db,b,async(c,o)=>{
+     const a=await automation(c,cfg,env);
+     if(!a.account||!a.from)return {ok:true,notice:'Ordern är bekräftad. Skapa och dela betalningslänken manuellt under Betalningar.'};
+     if(!b.billing)throw new HttpError(409,'Uppdatera ordervyn och fyll i kostnaderna för automatisk betalningslänk.');
+     await payments(db,{...b.billing,id:o.id,op:'issue',provider:'wise'},cfg,env,c);
+     const row=(await c.query("UPDATE vg_payments SET mail_state='queued' WHERE order_id=$1 RETURNING id",[o.id])).rows[0];
+     return {ok:true,queued:row.id};
+    });
+    if(result.queued){
+     try{return json(await sendLink(db,result.queued,cfg,env,transport))}
+     catch{return json({ok:true,notice:'Ordern är bekräftad. Kontrollera mejlstatus under Betalningar.'})}
+    }
+    return json(result);
+   }
    if(action==='payments'){
+    if(method==='GET')return json({...await payments(db,null,cfg,env),automation:await automation(db,cfg,env),events:await events(db)});
     const b=method==='POST'?await body(req,4096):null;
     if(b&&['bank','disable'].includes(b.op))await rateLimit(db,req,cfg,'bank',8);
     return json(await payments(db,b,cfg,env));
@@ -74,7 +102,7 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
    if(method==='GET'&&action==='meeting')return meeting(new URL(req.url));
    if(method==='GET'&&action==='archive')return await archive(new URL(req.url).searchParams.get('file'));
    if(method==='GET'&&action==='session')return json({email:current.email});
-   if(method==='GET'&&action==='admin')return json(await store.adminData(db));
+   if(method==='GET'&&action==='admin')return json({...await store.adminData(db),automation:await automation(db,cfg,env)});
    if(method==='POST'&&Object.hasOwn(mutations,action))return json(await mutations[action](db,await body(req)));
    throw new HttpError(404,'Unknown action.');
   }catch(e){

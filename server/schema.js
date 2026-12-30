@@ -119,3 +119,16 @@ schema.push(
    created_at timestamptz NOT NULL DEFAULT now(), paid_at timestamptz, refunded_at timestamptz
  )`
 );
+
+schema.push(
+ `ALTER TABLE vg_payments ADD COLUMN IF NOT EXISTS mail_state text,
+   ADD COLUMN IF NOT EXISTS mail_started timestamptz, ADD COLUMN IF NOT EXISTS mail_id text`,
+ `CREATE TABLE IF NOT EXISTS vg_automation (
+   kind text PRIMARY KEY, sealed text NOT NULL, bank_id uuid REFERENCES vg_bank(id)
+ )`,
+ `CREATE TABLE IF NOT EXISTS vg_wise_events (
+   movement text PRIMARY KEY, bank_id uuid NOT NULL REFERENCES vg_bank(id),
+   amount bigint NOT NULL, occurred timestamptz NOT NULL, ref text,
+   matched boolean NOT NULL DEFAULT false, reviewed boolean NOT NULL DEFAULT false
+ )`
+);

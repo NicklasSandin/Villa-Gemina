@@ -31,6 +31,7 @@ function bankFields(b){
  if(rem!==1)bad('IBAN har fel kontrollsiffror.');
  return {holder,iban,bic};
 }
+export {seal,unseal,token};
 const token=(secret,id)=>id+'.'+sign(secret,'link/'+id).toString('base64url');
 export async function instruction(db,body,cfg){
  const invalid=()=>{throw new HttpError(404,'Invalid or expired link')};
@@ -48,7 +49,7 @@ export async function instruction(db,body,cfg){
 }
 const cents=(n,label)=>integer(n,label,0,20000000);
 const code=v=>text(v,'Referens',{min:2,max:100}).toUpperCase();
-export async function payments(db,b,cfg,env){
+export async function payments(db,b,cfg,env,inside=null){
  const paypal=env.PAYPAL_INVOICING_ENABLED==='true';
  if(!b){
   const bank=await active(db);
@@ -63,7 +64,7 @@ export async function payments(db,b,cfg,env){
   return {paypal,bank:details,
    list:list.map(p=>({...p,token:p.provider==='wise'&&p.state==='open'?token(cfg.secret,p.id):null}))};
  }
- return transaction(db,async c=>{
+ const run=async c=>{
   if(b.op==='bank'||b.op==='disable'){
    if(!verifyPassword(cfg,b.password))throw new HttpError(403,'Kontrollera administratörslösenordet.');
    await c.query('LOCK TABLE vg_bank IN SHARE ROW EXCLUSIVE MODE');
@@ -112,7 +113,7 @@ export async function payments(db,b,cfg,env){
   }else{
    if(!p||b.payment!==p.id||b.checked!==true)conflict('Bekräfta avstämningen och uppdatera betalningen.');
    if(b.op==='renew'&&p.state==='open'&&p.provider==='wise'&&o.status==='confirmed'){
-    await c.query("UPDATE vg_payments SET id=$2,expires=now()+interval '7 days' WHERE order_id=$1",[id,newId()]);
+    await c.query("UPDATE vg_payments SET id=$2,mail_state=NULL,mail_started=NULL,mail_id=NULL,expires=now()+interval '7 days' WHERE order_id=$1",[id,newId()]);
    }else if(b.op==='void'&&p.state==='open'){
     await c.query("UPDATE vg_payments SET state='void' WHERE order_id=$1",[id]);
    }else if((b.op==='paid'&&p.state==='open'&&o.status==='confirmed')||(b.op==='refunded'&&p.state==='paid')){
@@ -123,5 +124,7 @@ export async function payments(db,b,cfg,env){
    }else conflict('Ogiltig ändring av betalstatus.');
   }
   await audit(c,b.op,id);return {ok:true};
- }).catch(e=>{if(e.code==='23505')conflict('Referensen är redan registrerad.');throw e});
+ };
+ if(inside)return run(inside);
+ return transaction(db,run).catch(e=>{if(e.code==='23505')conflict('Referensen är redan registrerad.');throw e});
 }
