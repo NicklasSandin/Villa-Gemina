@@ -191,5 +191,52 @@ export async function renderDrop(root,{api,data,el,button,panel,note,euro,metric
    multiline(p.supplier,p.country),multiline(p.qty+' × '+p.product,'Frakt + plock '+money(p.ship)),multiline(p.source,String(created_at).slice(0,10)),pct(economics(p).margin),button(p.valid+' · Öppna',()=>calc(p))
   ]))]);
  });
- controls.get('Startsortiment').click();
+ view('Gmail · uppföljning',()=>{
+  const box=panel('Skickade offertförfrågningar'),list=el('div'),msg=note(''),imp=el('details'),file=el('input'),area=el('textarea');
+  body.append(box);
+  box.append(note('Öppna en tråd i Gmail och uppdatera svaret manuellt här. Skickat betyder inte levererat. Första uppföljningen föreslås efter sju dagar. Inga mejl skickas automatiskt.'),imp,msg,list);
+  file.type='file';file.accept='.json';file.setAttribute('aria-label','Välj utskicksfil');
+  area.rows=4;area.setAttribute('aria-label','Utskickslogg i JSON');
+  file.onchange=async()=>{if(file.files[0])area.value=await file.files[0].text()};
+  const submit=button('Registrera skickade mejl',async()=>{
+   submit.disabled=true;
+   try{
+    let batch;try{batch=JSON.parse(area.value)}catch{throw Error('Kontrollera JSON-formatet.')}
+    if(!Array.isArray(batch?.messages))throw Error('Välj en utskickslogg.');
+    const {added}=await api('supplier-mail',batch);
+    area.value='';file.value='';imp.open=false;
+    msg.textContent=added+' nya utskick registrerade. Befintliga poster behålls.';
+    await refreshMail();
+   }catch(e){msg.textContent=e.message}finally{submit.disabled=false}
+  });
+  imp.append(el('summary','Importera utskickslogg'),note('Välj JSON-filen eller klistra in loggen. Samma meddelande-ID registreras bara en gång.'),file,area,submit);
+  const labels={waiting:'Väntar på svar',answered:'Svar mottaget',quoted:'Offert mottagen',bounced:'Leveransfel',closed:'Avslutad'};
+  async function refreshMail(){
+   const {rows}=await api('supplier-mail');
+   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());
+   const due=r=>!['closed','quoted'].includes(r.state)&&r.due<=today;
+   list.replaceChildren(note(rows.length+' skickade · '+rows.filter(due).length+' att följa upp · '+rows.filter(r=>r.state==='bounced').length+' leveransfel'));
+   filters(list,['Följ upp',...Object.values(labels)],(q,g)=>rows.filter(r=>matches(q,r.vendor,r.recipient,r.notes,r.subject)&&(g==='Alla'||g===labels[r.state]||g==='Följ upp'&&due(r))).map(r=>{
+    const card=el('section',null,'drop-card'),state=el('select'),date=el('input'),notes=el('textarea'),bar=el('div',null,'toolbar'),notice=note('');
+    const status=el('span',due(r)?'Följ upp':labels[r.state],'pill-status');
+    for(const [k,l] of Object.entries(labels))state.add(new Option(l,k));
+    state.value=r.state;date.type='date';date.value=r.due;notes.value=r.notes;notes.rows=2;notes.maxLength=4000;notes.placeholder='Svar, villkor och nästa steg';
+    for(const [f,title] of [[state,'Status'],[date,'Uppföljningsdatum'],[notes,'Anteckningar']])f.setAttribute('aria-label',title+' · '+r.vendor);
+    const save=button('Spara uppföljning',async()=>{
+     save.disabled=true;
+     const update={id:r.id,state:state.value,notes:notes.value,due:date.value,version:r.version};
+     try{await api('supplier-mail',update);Object.assign(r,update);r.version++;
+      status.textContent=due(r)?'Följ upp':labels[r.state];notice.textContent='Sparat.';
+      list.firstChild.textContent=rows.length+' skickade · '+rows.filter(due).length+' att följa upp · '+rows.filter(x=>x.state==='bounced').length+' leveransfel';
+     }catch(e){notice.textContent=e.message}finally{save.disabled=false}
+    });
+    bar.append(state,el('span','Följ upp'),date,save);
+    card.append(el('strong',r.vendor),status,note(new Date(r.sent).toLocaleString('sv-SE',{timeZone:'Europe/Madrid'})+' · Madrid · '+r.sender+' → '+r.recipient),note(r.subject),
+     externalLink('https://mail.google.com/mail/u/?authuser='+encodeURIComponent(r.sender)+'#all/'+encodeURIComponent(r.thread),'Öppna Gmail-tråd ↗'),
+     button('Räkna på offert',()=>calc({supplier:r.vendor})),bar,notes,notice);return card;
+   }));
+  }
+  refreshMail().catch(e=>msg.textContent=e.message);
+ });
+ controls.get(globalThis.location?.hash==='#supplier-mail'?'Gmail · uppföljning':'Startsortiment').click();
 }

@@ -156,3 +156,29 @@ export async function saveDrop(db,b){
  await db.query('INSERT INTO vg_drop_quotes(payload) VALUES($1::jsonb)',[JSON.stringify(q)]);
  return {ok:true};
 }
+
+// Manual registration only. Never send mail or infer receipt from Gmail SENT.
+export async function supplierMail(db,b){
+ if(!b)return {rows:(await db.query('SELECT *,due::text AS due FROM vg_supplier_threads ORDER BY sent DESC')).rows};
+ if(b.messages){
+  const sender=mailbox(b.sender);
+  if(!Array.isArray(b.messages)||!b.messages.length||b.messages.length>100)bad('Kontrollera antalet mejl.');
+  const records=b.messages.map(m=>{
+   if(!m||!review.extra.some(v=>v.name===m.vendor)||!validId(m.id)||!validId(m.thread)||
+    typeof m.sent!=='string'||!/^\d{4}-\d\d-\d\dT/.test(m.sent)||!Number.isFinite(Date.parse(m.sent)))bad('Kontrollera utskicksfilen.');
+   return {id:m.id,thread:m.thread,sender,recipient:mailbox(m.recipient),vendor:m.vendor,
+    subject:text(m.subject,'Ämne',{min:1,max:400}),sent:new Date(m.sent).toISOString()};
+  });
+  const {rows}=await db.query(`INSERT INTO vg_supplier_threads(id,thread,sender,recipient,vendor,subject,sent,due)
+   SELECT id,thread,sender,recipient,vendor,subject,sent,(sent AT TIME ZONE 'Europe/Madrid')::date+7
+   FROM jsonb_to_recordset($1::jsonb) AS x(id text,thread text,sender text,recipient text,vendor text,subject text,sent timestamptz)
+   ON CONFLICT (id) DO NOTHING RETURNING id`,[JSON.stringify(records)]);
+  return {added:rows.length};
+ }
+ if(!validId(b.id)||!['waiting','answered','quoted','bounced','closed'].includes(b.state))bad('Okänd status eller meddelande.');
+ const r=await db.query('UPDATE vg_supplier_threads SET state=$2,notes=$3,due=$4,version=version+1,updated_at=now() WHERE id=$1 AND version=$5 RETURNING id',
+ [b.id,b.state,text(b.notes,'Anteckningar',{max:4000}),day(b.due),integer(b.version,'Version',0,2147483647)]);
+ if(!r.rows.length)throw new HttpError(409,'Uppdatera sidan. Posten saknas eller har ändrats.');
+ return {ok:true};
+}
+function validId(s){return typeof s==='string'&&/^[a-f0-9]{8,40}$/i.test(s)}

@@ -95,3 +95,9 @@ schema.push(
   PRIMARY KEY(request_id,seq)
  )`
 );
+schema.push(`CREATE TABLE IF NOT EXISTS vg_supplier_threads(
+ id text PRIMARY KEY, thread text NOT NULL, sender text NOT NULL, recipient text NOT NULL,
+ vendor text NOT NULL, subject text NOT NULL, sent timestamptz NOT NULL,
+ due date NOT NULL, state text NOT NULL DEFAULT 'waiting', notes text NOT NULL DEFAULT '',
+ version integer NOT NULL DEFAULT 0, updated_at timestamptz NOT NULL DEFAULT now()
+)`);

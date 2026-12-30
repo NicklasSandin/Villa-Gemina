@@ -4,7 +4,7 @@ import {calculatePurchase,floor35,minimumPrice,negotiationGap} from './data/pric
 import {retailById} from './data/retail.js';
 import {destinationNames} from './data/destinations.js';
 const $=id=>document.getElementById(id);
-let data=null,tab=location.hash==='#dropshipping'?'dropshipping':location.hash==='#funding'?'funding':location.hash==='#project'?'project':'overview',filter='',statusFilter='',busy=false,seq=0,locationFilter='all';
+let data=null,tab=location.hash==='#supplier-mail'||location.hash==='#dropshipping'?'dropshipping':location.hash==='#funding'?'funding':location.hash==='#project'?'project':'overview',filter='',statusFilter='',busy=false,seq=0,locationFilter='all';
 const locName=id=>destinationNames[id]||(id==='shared'?'Gemensamt':'Priego de Córdoba');
 const locationRows=rows=>locationFilter==='all'?rows:rows.filter(r=>(r.destination||'priego')===locationFilter);
 const bookingValue=r=>r.service_id==='motor-tour'&&Number(r.total_cents)===0?'Pris på förfrågan':euro(r.total_cents);
@@ -84,6 +84,7 @@ function render(){if(!data)return;document.querySelectorAll('[data-tab]').forEac
   renderDrop(host,{api,data,el,button,panel,note,euro,metric,table,multiline,externalLink,go,editPurchase,stages,csv}).catch(e=>host.append(note(e.message)));
   return;
  }
+ if(tab==='offers'){root.append(button('Gmail · följ upp direktleveranser',()=>{location.hash='supplier-mail';go('dropshipping')}))}
  if(tab==='offers'){renderOffers(root,{api,data,refresh,el,button,panel,note,euro,metric,table,multiline,externalLink}).catch(e=>root.append(note(e.message)));return;}
  if(tab==='purchasing'){renderPurchasing(root);return;}
  if(tab==='products'){const p=panel('Produktregister');p.append(button('Ny produkt',()=>productEdit({}), 'small-btn primary'));p.append(table(['Produkt','Kategori','Gårdsbutik','Pris','Lager Priego','Lager Caravaca','Aktiv','Åtgärd'],data.products.map(r=>[multiline(r.name_sv,r.id),r.category,({priego:'Priego',caravaca:'Caravaca',both:'Båda'}[retailById[r.id]?.where]||'Båda'),euro(r.price_cents),r.stock??'Ej inventerat',r.stock_caravaca??'Ej inventerat',r.active?'Ja':'Nej',button('Redigera',()=>productEdit(r))])));p.append(note('Tomt lagersaldo = ännu inte inventerat. Ange faktisk kvantitet innan du bekräftar en order.'));root.append(p);return;}
