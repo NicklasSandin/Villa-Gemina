@@ -95,8 +95,14 @@ import {economics} from '../data/drop.js';
 await call('dropshipping',undefined,401,{auth:false});
 const dropBoard=await call('dropshipping');
 assert.equal(dropBoard.originals.length,39);
-assert.equal(dropBoard.extra.length,9);
-assert.equal(dropBoard.extra.filter(v=>v.group==='Eget program').length,6);
+assert.equal(dropBoard.extra.length,36);
+assert.equal(dropBoard.extra.filter(v=>v.group==='Eget program').length,13);
+const regionalLeads=dropBoard.extra.filter(v=>v.region);
+assert.equal(regionalLeads.length,27);
+assert.equal(new Set(regionalLeads.map(v=>v.region)).size,17);
+assert.equal(new Set([...dropBoard.originals,...dropBoard.extra].map(v=>v.name)).size,75);
+assert.equal(regionalLeads.flatMap(v=>v.articles||[]).length,8);
+assert.deepEqual(regionalLeads.find(v=>v.name==='AW Dropship España').zones.find(z=>z[0].includes('SE')).slice(1,5),[1645,2790,null,null]);
 assert.equal(dropBoard.originals.flatMap(v=>v.items).length,80);
 for(const v of [...dropBoard.originals,...dropBoard.extra]){
  assert.ok(v.contact&&v.note&&v.links.length);

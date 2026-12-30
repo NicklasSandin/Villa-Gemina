@@ -418,3 +418,465 @@ export const review={
  ]
 };
 
+
+// Nationwide supplier review. Public references, no operator entries or negotiated rates.
+review.extra.push(...[
+ {
+  "name": "Turrones y Dulces",
+  "region": "Valenciaregionen",
+  "town": "Jijona · Alicante",
+  "contact": "pedidos@turronesydulces.com · +34 965 65 86 43 · WhatsApp +34 617 21 96 46",
+  "note": "Turrón och mandelgodis. Direktleverans för butiker enligt avtal. Internationella försändelser offereras separat. Butiken visar Europa från 9,95 €. Begär aktuell vikttrappa och hållbarhet för helårsförsäljning. Äldre pristabeller är inte avtalspriser.",
+  "ask": "turrón de Jijona Fabián 300 g, turrón de Alicante y cajas mixtas",
+  "links": [
+   "https://turronesydulces.com/antiu-xixona/empresas",
+   "https://turronesydulces.com/donde-estamos",
+   "https://www.turronesydulces.com/envios-internacionales",
+   "https://turronesydulces.com/turrones-de-jijona/turrones-fabian-artesanos/turrones-clasicos/turron-de-jijona-artesano-300g.html"
+  ],
+  "group": "Eget program",
+  "articles": [
+   {
+    "title": "Turrón från Jijona · Fabián 300 g",
+    "link": "https://turronesydulces.com/turrones-de-jijona/turrones-fabian-artesanos/turrones-clasicos/turron-de-jijona-artesano-300g.html",
+    "vat": 10
+   }
+  ]
+ },
+ {
+  "name": "Ecoplaza",
+  "region": "Aragón",
+  "town": "Zaragoza",
+  "contact": "info@ecoplaza.es · +34 876 76 87 58",
+  "note": "Ekologiska matvaror. Eget program beskrivet 2021 och fortfarande omnämnt på startsidan. Be om aktuell registrering, exportländer, ursprungsland per artikel, leverans från samma lager och total avgift för blandlåda.",
+  "ask": "pimientos Cal Valls 00452, miel Muria 12486 y pisto Carlota 04461 en una sola caja",
+  "links": [
+   "https://www.ecoplaza.es/blog/dropshipping-ecoplaza-una-nueva-forma-de-servir-a-tus-clientes/",
+   "https://www.ecoplaza.es/?src=link",
+   "https://www.ecoplaza.es/conservas/pimiento-piquillo-tiras-cal-valls-200-gr-eco.html",
+   "https://www.ecoplaza.es/miel/miel-romero-cristalizada-muria-500-gr-cat.html",
+   "https://www.ecoplaza.es/platos-preparados/pisto-ecologico-con-shitake-carlota-425-gr-bio.html"
+  ],
+  "group": "Eget program",
+  "articles": [
+   {
+    "title": "Piquillopaprika · Cal Valls 200 g · 00452",
+    "link": "https://www.ecoplaza.es/conservas/pimiento-piquillo-tiras-cal-valls-200-gr-eco.html",
+    "vat": 10
+   },
+   {
+    "title": "Rosmarinhonung · Muria 500 g · 12486",
+    "link": "https://www.ecoplaza.es/miel/miel-romero-cristalizada-muria-500-gr-cat.html",
+    "vat": 10
+   },
+   {
+    "title": "Pisto med shiitake · Carlota 425 g · 04461",
+    "link": "https://www.ecoplaza.es/platos-preparados/pisto-ecologico-con-shitake-carlota-425-gr-bio.html",
+    "vat": 10
+   }
+  ]
+ },
+ {
+  "name": "AW Dropship España",
+  "region": "Andalusien",
+  "town": "Málaga",
+  "contact": "ayuda@aw-dropship.es · WhatsApp +34 678 502 048",
+  "note": "Te och tillbehör, främst som komplement. Neutral ytterförpackning, leverans från en enhet, ingen allmän abonnemangsavgift. Under 3 € i nettovaruvärde kan 1 € plus moms tillkomma. Verifiera ursprung och livsmedelsmärkning. Exempelvis är Ethernal Elixir från Kina. Se frakttabell.",
+  "ask": "infusiones de origen español documentado y accesorios aptos para contacto alimentario",
+  "links": [
+   "https://www.aw-dropship.es/shipping/",
+   "https://www.aw-dropship.es/preguntasfrecuentes",
+   "https://www.aw-dropship.es/contact",
+   "https://www.aw-dropship.es/artisan-tea-overview",
+   "https://www.aw-dropship.es/artisan-tea/sd-awat/arteap/arteap-08"
+  ],
+  "group": "Eget program",
+  "zones": [
+   [
+    "ES · Fastlandet och Balearerna",
+    295,
+    400,
+    400,
+    650,
+    "1–3"
+   ],
+   [
+    "PT · Fastlandet",
+    350,
+    450,
+    450,
+    1050,
+    "2–4"
+   ],
+   [
+    "FR, DE, AT, BE, IT, LU, NL",
+    695,
+    795,
+    1050,
+    null,
+    "4–5"
+   ],
+   [
+    "CZ, DK, PL, SI, SK",
+    815,
+    1215,
+    1865,
+    null,
+    "4–6"
+   ],
+   [
+    "BG, EE, FI, HR, HU, IE, LT, RO, SE",
+    1645,
+    2790,
+    null,
+    null,
+    "6–7"
+   ]
+  ]
+ },
+ {
+  "name": "Cafecapsula",
+  "region": "Valenciaregionen",
+  "town": "Tavernes de la Valldigna",
+  "contact": "clientes@mogort.com · +34 962 810 900",
+  "note": "Kaffe och kapslar. Frakt inom spanska fastlandet ingår i återförsäljarpaketen. Manuell order till kundadress. Begär pris med företagsnamn, skattenummer och webbplats samt bekräftelse på rostningsort. Övriga länder ej verifierade.",
+  "ask": "packs de café tostado en España, precio con envío y condiciones de exportación",
+  "links": [
+   "https://www.cafecapsula.com/content/17-dropshipping-cafe"
+  ],
+  "group": "Eget program"
+ },
+ {
+  "name": "Nectarán",
+  "region": "Madridregionen",
+  "town": "Leganés",
+  "contact": "+34 913 116 139 · +34 657 542 386 · Kontaktformulär",
+  "note": "Te och örtblandningar. Direktleverans erbjuds. Ordinarie frakt på halvön 9 € under 200 €, därefter fri. Ingen minimiorder anges. Begär egen taxa för direktleverans, ursprungsintyg och landlista.",
+  "ask": "infusiones con hierbas cultivadas en España y lotes de degustación",
+  "links": [
+   "https://nectaran.es/servicio-al-cliente/",
+   "https://nectaran.es/envios-y-devoluciones/"
+  ],
+  "group": "Eget program"
+ },
+ {
+  "name": "Tétique",
+  "region": "Katalonien",
+  "town": "Barcelona",
+  "contact": "info@tetique.com · WhatsApp +34 644 56 63 55",
+  "note": "Ekologiska infusioner. Distributörssidan nämner dropshipping och 25 % rabatt efter godkännande. Räcker inte till 35 % vid samma jämförbara nettopris. Butiksfrakt till spanska fastlandet, Balearerna och Portugals fastland 4,90 € inkl. moms under 50 €, därefter fri. Inga andra länder enligt aktuella villkor.",
+  "ask": "infusiones ecológicas de origen español y tarifa profesional mejorada",
+  "links": [
+   "https://tetique.com/pages/distribuidores",
+   "https://tetique.com/policies/shipping-policy",
+   "https://tetique.com/pages/contact-us",
+   "https://tetique.com/policies/legal-notice"
+  ],
+  "group": "Eget program"
+ },
+ {
+  "name": "Coffee Free Spirit / Tu Marca de Café",
+  "region": "Katalonien",
+  "town": "Mataró",
+  "contact": "contact@coffeefreespirit.com · +34 633 048 616 · hola@tumarcadecafe.com",
+  "note": "Eget kaffemärke med rostning, packning och direktleverans. Tu Marca de Café anger startkostnad 1 500 € inkl. moms samt 60 € plus moms per månad. Fördela kostnaden per order. Senare etapp. Kontrollera vilka avgifter som gäller med vår befintliga butik.",
+  "ask": "café de marca propia para tienda existente, coste por paquete y expedición internacional",
+  "links": [
+   "https://coffeefreespirit.com/pages/eres-emprendedor-a",
+   "https://coffeefreespirit.com/policies/legal-notice",
+   "https://tumarcadecafe.com/dropshipping-cafe/",
+   "https://tumarcadecafe.com/como-funciona/"
+  ],
+  "group": "Eget program"
+ },
+ {
+  "name": "Conservas Gallegas Xantariño",
+  "region": "Galicien",
+  "town": "Portas · Pontevedra",
+  "contact": "+34 648 553 769",
+  "note": "Hantverkskonserver från havet. Begär pris på tre olika burkar i en försändelse, allergenblad och spårbarhet. Bekräfta producentens aktuella verksamhet.",
+  "ask": "lote de tres conservas artesanales de marisco gallego",
+  "links": [
+   "https://www.proveedores.com/proveedores/conservas-gallegas-xantarino/"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "La Mejor Alubia",
+  "region": "Kastilien och León",
+  "town": "Bercianos del Páramo · León",
+  "contact": "alubia@lamejoralubia.com · +34 987 282 705",
+  "note": "Torkade bönor och kikärtor. Butiken anger från 5,31 € under 1 kg på spanska fastlandet. Pris beror på vikt och varukorg. Begär verklig frakt för två påsar inkl. emballage. Alubia amarilla 1 kg visas för 5,60 € till konsument.",
+  "ask": "alubia amarilla y garbanzo castellano de 1 kg, dos bolsas en una caja",
+  "links": [
+   "https://www.proveedores.com/proveedores/la-mejor-alubia/",
+   "https://lamejoralubia.com/sobre-nosotros/",
+   "https://lamejoralubia.com/envios-de-pedidos/",
+   "https://lamejoralubia.com/compra-rapida/"
+  ],
+  "group": "Kataloguppgift",
+  "articles": [
+   {
+    "title": "Gula bönor · Alubia amarilla 1 kg",
+    "link": "https://lamejoralubia.com/compra-rapida/",
+    "vat": 4,
+    "price": 560
+   },
+   {
+    "title": "Kikärtor · Garbanzo Castellano 1 kg",
+    "link": "https://lamejoralubia.com/compra-rapida/",
+    "vat": 4,
+    "price": 410
+   }
+  ]
+ },
+ {
+  "name": "BierzoSabor Distribución",
+  "region": "Kastilien och León",
+  "town": "Ponferrada · León",
+  "contact": "info@bierzosabor.es · +34 987 416 405 · +34 619 055 411",
+  "note": "Delikatesser från El Bierzo. Be om ett alkoholfritt urval med paprika och grönsakskonserver från samma lager.",
+  "ask": "lote sin alcohol de productos del Bierzo con pimientos asados y conservas",
+  "links": [
+   "https://proveedores.com/proveedores/bierzosabor-distribucion/",
+   "https://www.bierzosabor.es/contactanos"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Artesanos Virgen de Extremadura",
+  "region": "Extremadura",
+  "town": "Herrera del Duque · Badajoz",
+  "contact": "info@mielonline.com · +34 924 650 982",
+  "note": "Timjan- och rosmarinhonung. Timjanhonung i 500 g och 1 kg listas i intervallet 6,89–11,99 € inkl. moms. Halvön enligt butik, öar har tillägg. Begär nettopris för två burkar inkl. glasskydd och bekräfta exporterande bolag.",
+  "ask": "miel de tomillo y de romero en tarros de 500 g con embalaje antirrotura",
+  "links": [
+   "https://proveedores.com/proveedores/artesanos-virgen-de-extremadura/",
+   "https://mielonline.com/contacto/",
+   "https://mielonline.com/condiciones-de-venta-envios-y-devoluciones/",
+   "https://mielonline.com/producto/miel-de-tomillo/",
+   "https://mielonline.com/producto/miel-de-romero/"
+  ],
+  "group": "Kataloguppgift",
+  "articles": [
+   {
+    "title": "Timjanhonung · 500 g",
+    "link": "https://mielonline.com/producto/miel-de-tomillo/",
+    "vat": 10
+   }
+  ]
+ },
+ {
+  "name": "Conservas Congana",
+  "region": "Andalusien",
+  "town": "Bedmar y Garcíez · Jaén",
+  "contact": "+34 953 76 04 40",
+  "note": "Grönsakskonserver med piquillopaprika, sparris och kronärtskocka. Be om blandkartong, avrunnen vikt och minimiorder per sort.",
+  "ask": "pimiento del piquillo, espárrago blanco y alcachofas en conserva",
+  "links": [
+   "https://www.proveedores.com/proveedores/conservas-congana/",
+   "https://www.jaenparaisointerior.es/empresas-locales/conservas-congana"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Especias Hermanos Pedroza",
+  "region": "Andalusien",
+  "town": "Fuente de Piedra · Málaga",
+  "contact": "calidad@hermanospedroza.com · +34 605 019 293",
+  "note": "Kryddor och örter. Be kvalitetskontakten om säljansvarig. Prioritera lätta konsumentpåsar med odlingsland och bäst före-datum.",
+  "ask": "packs pequeños de pimentón, orégano y especias para paella",
+  "links": [
+   "https://www.proveedores.com/proveedores/especias-hermanos-pedroza/"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Aceites Montetucci",
+  "region": "Andalusien",
+  "town": "Monte Lope Álvarez · Jaén",
+  "contact": "montetucci@montetucci.es · +34 666 88 12 38",
+  "note": "Olivolja i 500 ml glas och större PET-flaskor. Genomsnittlig leverans tre arbetsdagar på halvön. Begär pris på tidig skörd och skadeskydd för export.",
+  "ask": "AOVE de cosecha temprana 500 ml y envase resistente para exportación",
+  "links": [
+   "https://www.proveedores.com/proveedores/aceites-montetucci/",
+   "https://montetucci.es/contacto/",
+   "https://montetucci.es/envios-y-devoluciones/"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Josenea Bio",
+  "region": "Navarra",
+  "town": "Lumbier",
+  "contact": "josenea@josenea.bio · +34 948 880 696",
+  "note": "Örtteer. Begär en provlåda med lokalt odlade växter och fråga om order ska gå via distributören Equisalud. Kontrollera ursprung per blandning.",
+  "ask": "infusiones de plantas cultivadas en Navarra, estuche de degustación",
+  "links": [
+   "https://www.proveedores.com/proveedores/josenea/",
+   "https://www.josenea.bio/"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Delicat Plural",
+  "region": "Katalonien",
+  "town": "Girona",
+  "contact": "+34 659 956 847",
+  "note": "Delikatessdistributör. Begär aktuellt register över torra katalanska produkter och en frakt per blandlåda.",
+  "ask": "selección catalana sin frío, conservas y aperitivos",
+  "links": [
+   "https://proveedores.com/proveedores/delicat-plural/"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Itxasi Alimentación & Hostelería",
+  "region": "Baskien",
+  "town": "Gipuzkoa",
+  "contact": "+34 943 651 683",
+  "note": "Restaurangsortiment. Be om baskiska konserver och bönor i konsumentstorlek, styckplock och paketpris per land.",
+  "ask": "conservas vascas y legumbres en formato minorista",
+  "links": [
+   "https://proveedores.com/proveedores/itxasi-alimentacion-hosteleria/",
+   "https://www.datoscif.es/empresa/itxasi-alimentacion-hosteleria-sl"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Turrones La Artesana",
+  "region": "Valenciaregionen",
+  "town": "Alicante",
+  "contact": "+34 619 009 028",
+  "note": "Alternativ offert för turrón från Alicante och Jijona. Kontrollera minsta antal och märkning samt om företaget är oberoende av övriga turrónleverantörer.",
+  "ask": "turrón de Alicante y Jijona en tabletas y surtidos",
+  "links": [
+   "https://www.proveedores.com/proveedores/turrones-la-artesana/"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Ensaimadasdemallorca.es",
+  "region": "Balearerna",
+  "town": "Palma de Mallorca",
+  "contact": "+34 647 826 009",
+  "note": "Ensaimadas. Begär hållbarhet efter bakning, ö-tillägg, fastlandsfrakt och maximal transporttid. Vänta med fyllda varianter.",
+  "ask": "ensaimada sin relleno, vida útil y plazo garantizado al continente",
+  "links": [
+   "https://www.proveedores.com/proveedores/ensaimadasdemallorca-es/"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Bodegas Platé",
+  "region": "Kanarieöarna",
+  "town": "Teneriffa",
+  "contact": "ventas@plate.es · +34 627 738 723",
+  "note": "Prioritera bananvinäger. Producenten nämner export till flera EU-länder. Begär offert från eventuellt fastlandslager, totalt levererat pris och besked om hantering av avgifter. Export av vin bevisar inte leverans av vinäger.",
+  "ask": "vinagre de plátano de Canarias, stock en la Península y precio total entregado",
+  "links": [
+   "https://www.proveedores.com/proveedores/bodega-plate/",
+   "https://bodegasplate.com/contacto/",
+   "https://bodegasplate.com/compra-online/",
+   "https://bodegasplate.com/vinagre-de-platano/"
+  ],
+  "group": "Kataloguppgift",
+  "articles": [
+   {
+    "title": "Bananvinäger · Platé",
+    "link": "https://bodegasplate.com/vinagre-de-platano/",
+    "vat": 10
+   }
+  ]
+ },
+ {
+  "name": "Compesca",
+  "region": "Kantabrien",
+  "town": "Santander",
+  "contact": "+34 942 354 422 · Butik +34 609 786 437",
+  "note": "Frysta fisk- och skaldjursvaror. Butiken anger 8,50 € på halvön och 25 € till Balearerna. Olika fri-fraktgränser 75 och 100 €. Bekräfta kylkedja och gräns innan avtal.",
+  "ask": "marisco congelado con transporte a temperatura controlada y garantía de entrega",
+  "links": [
+   "https://www.proveedores.com/proveedores/compesca/",
+   "https://compesca.com/tienda/content/1-entrega",
+   "https://compesca.com/contacto/",
+   "https://compesca.com/tienda/contactenos"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Quesos Don Eusebio",
+  "region": "Kastilien-La Mancha",
+  "town": "Ossa de Montiel · Albacete",
+  "contact": "eusebio@quesosdoneusebio.com · +34 647 13 15 08",
+  "note": "Manchego DOP. Begär vakuumförpackad kil, temperaturvillkor och kylkostnad. Senare etapp.",
+  "ask": "cuñas de queso manchego semicurado DOP Los Boliches envasadas al vacío",
+  "links": [
+   "https://www.proveedores.com/proveedores/quesos-don-eusebio/",
+   "https://www.quesosdoneusebio.com/",
+   "https://www.quesosdoneusebio.com/en/product-page/queso-manchego-semicurado-los-boliches"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Truffalia Gourmet",
+  "region": "Valenciaregionen",
+  "town": "Valencia · odling i Castellón",
+  "contact": "info@truffalia.com · +34 963 309 020",
+  "note": "Färsk svart tryffel. Katalogen nämner kyltransport på 24 h. Kontrollera säsong och exakt postnummer. Efterfråga även hållbara alternativ.",
+  "ask": "trufa negra, temporada, cobertura refrigerada y productos estables de trufa",
+  "links": [
+   "https://www.proveedores.com/proveedores/truffalia-gourmet/",
+   "https://www.foodalimentacion.com/empresa/truffalia-gourmet-sl.aspx"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Fungimur",
+  "region": "Murciaregionen",
+  "town": "Murcia",
+  "contact": "+34 651 913 287",
+  "note": "Odlad svamp. Kontrollera om de erbjuder torkade matsvampar. Färsk svamp kräver separat leveransbedömning.",
+  "ask": "setas comestibles deshidratadas si están disponibles, o frescas con transporte adecuado",
+  "links": [
+   "https://www.proveedores.com/proveedores/fungimur/"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Solorioja.com",
+  "region": "La Rioja",
+  "town": "Logroño",
+  "contact": "+34 621 269 916",
+  "note": "Vin. Kontrollera att verksamheten är aktiv. Senare etapp efter kontroll av försäljningsvillkor, ålderskontroll, skatter och flaskfrakt per land.",
+  "ask": "vinos de Rioja, lotes de tres botellas y países autorizados",
+  "links": [
+   "https://www.proveedores.com/proveedores/solorioja-com/"
+  ],
+  "group": "Kataloguppgift"
+ },
+ {
+  "name": "Érase un Gourmet",
+  "region": "Asturien",
+  "town": "Gijón",
+  "contact": "+34 611 422 502",
+  "note": "Produkter med cider och olivolja. Begär sortiment med ciderbaserad marmelad, alkoholhalt och kostnad för ett paket. Ingen offentlig bekräftelse på dropshipping.",
+  "ask": "mermeladas de sidra y especialidades asturianas de larga duración",
+  "links": [
+   "https://www.proveedores.com/proveedores/erase-un-gourmet/"
+  ],
+  "group": "Grossistkontakt"
+ },
+ {
+  "name": "Rivsor",
+  "region": "Murciaregionen",
+  "town": "Murcia",
+  "contact": "+34 622 056 454",
+  "note": "Grönsakskonserver för distributörer. Fråga om privatkundspaket i stället för grossistkolli. Ingen offentlig bekräftelse på dropshipping.",
+  "ask": "pimiento asado, champiñón y alcachofa en conserva, venta por unidades",
+  "links": [
+   "https://proveedores.com/proveedores/rivsor/"
+  ],
+  "group": "Grossistkontakt"
+ }
+]);

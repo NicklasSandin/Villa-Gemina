@@ -5,7 +5,9 @@ export async function renderDrop(root,{api,data,el,button,panel,note,euro,metric
  root.append(note('Hämtar leverantörer och fraktkalkyler…'));
  const {originals,extra,samples,checked,saved}=await api('dropshipping');
  if(!root.isConnected)return;
- const vendors=[...extra,...originals];
+ const expansion=extra.filter(v=>v.region);
+ const vendors=[...expansion,...extra.filter(v=>!v.region),...originals];
+ const regions=[...new Set(expansion.map(v=>v.region))].sort((a,b)=>a.localeCompare(b,'sv'));
  const byId=new Map(originals.flatMap(v=>v.items.map(i=>[i.id,v])));
  const deals=new Map(data.purchases.map(p=>[p.product_id,p]));
  const pilot=['oil','caravaca-artichokes','priego-orange','caravaca-rice','caravaca-bomba','caravaca-paprika','caravaca-thyme','almonds','caravaca-capers','priego-vinegar','priego-picudo','priego-chickpeas','caravaca-nora'];
@@ -20,21 +22,30 @@ export async function renderDrop(root,{api,data,el,button,panel,note,euro,metric
  }).sort((a,b)=>Number(b.group==='Pilotförslag')-Number(a.group==='Pilotförslag')||(b.margin??-999)-(a.margin??-999));
  const pct=n=>n==null?'—':n.toFixed(2).replace('.',',')+' %';
  const money=n=>n==null?'—':euro(n);
- const matches=(q,...parts)=>parts.join(' ').toLowerCase().includes(q.trim().toLowerCase());
+ const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const matches=(q,...parts)=>clean(parts.join(' ')).includes(clean(q.trim()));
  const stats=el('div',null,'metrics'),nav=el('div',null,'toolbar'),body=el('div');
- stats.append(metric('Offertcenter',originals.length),metric('Nya med eget program',extra.filter(v=>v.group==='Eget program').length),metric('Varor i butiksregistret',rows.length),metric('Sparade kalkyler · senaste 300',saved.length));
+ stats.append(metric('Leverantörer inkl. Offertcenter',vendors.length),metric('Med eget program',extra.filter(v=>v.group==='Eget program').length),metric('Varor i butiksregistret',rows.length),metric('Sparade kalkyler · senaste 300',saved.length));
  root.replaceChildren(stats,note('Källkontroll '+checked+'. Inget direktleveransprogram hittades i de 39 befintliga leverantörernas granskade källor. Det utesluter inte privata avtal. Inget program garanterar ett visst land eller en marginal.'),nav,body);
  const controls=new Map();
  function view(title,fn){
   const b=button(title,()=>{for(const x of controls.values())x.setAttribute('aria-pressed',String(x===b));body.replaceChildren();fn()});
   controls.set(title,b);nav.append(b);
  }
- function filters(box,groups,run){
+ function filters(box,groups,run,regional=false){
   const bar=el('div',null,'toolbar'),q=el('input'),sel=el('select'),out=el('div');
   q.type='search';q.placeholder='Sök vara eller leverantör';q.setAttribute('aria-label',q.placeholder);sel.setAttribute('aria-label','Urval');
   for(const g of ['Alla',...new Set(groups)])sel.add(new Option(g,g));
-  const draw=()=>out.replaceChildren(...run(q.value,sel.value));
-  bar.append(q,sel);box.append(bar,out);q.oninput=sel.onchange=draw;draw();
+  const region=el('select');
+  const draw=()=>out.replaceChildren(...run(q.value,sel.value,region.value));
+  bar.append(q,sel);
+  if(regional){
+   region.setAttribute('aria-label','Region i den utökade sökningen');
+   region.add(new Option('Alla regioner',''));
+   for(const name of regions)region.add(new Option(name,name));
+   region.onchange=draw;bar.append(region);
+  }
+  box.append(bar,out);q.oninput=sel.onchange=draw;draw();
  }
  function letter(v){
   const box=el('details'),draft=el('textarea');
@@ -73,20 +84,39 @@ export async function renderDrop(root,{api,data,el,button,panel,note,euro,metric
    el('h3','Villkor för säljstart'),note('1. Få skriftligt besked om exakt artikel, lager, land, neutral försändelse, frakt, returer och skador. 2. Kontrollera livsmedelsinformation, moms och betalning. 3. Testbeställ till varje marknad. 4. Godkänn först när både vara och order når 35 %. Vänta med vin, kylda varor och färska bakverk.'),
    button('Öppna Offertcenter',()=>go('offers')));
  });
+ view('Nya varor & EU-frakt',()=>{
+  const box=panel('Spanien · '+regions.length+' regioner · '+expansion.length+' nya kontakter');
+  body.append(box);
+  box.append(note('Börja med Ecoplazas blandlåda och turrón från Jijona i separata paket. Artiklarna är offertförslag. Kontrollera ursprung, etikett, lager, land och frakt. Kalkylen använder justerbar schablonmoms och 0,40 € i omkostnad per vara.'),
+   table(['Artikel / källa','Leverantör','Kundpris hos leverantören','Kalkyl'],expansion.flatMap(v=>(v.articles||[]).map(a=>[
+    externalLink(a.link,a.title),multiline(v.name,v.region),a.price?euro(a.price):'Kontrollera pris',
+    button('Räkna på 35 %',()=>calc({supplier:v.name,product:a.title,price:a.price,vat:a.vat*100,extra:40,source:'Scenario · '+a.link}))
+   ]))));
+  box.append(note('Se Leverantörer & frakt för kontakt, spanska utkast och källor. Regionfiltret gäller den utökade sökningen.'),
+   button('Öppna leverantörerna',()=>controls.get('Leverantörer & frakt').click()));
+  for(const v of expansion.filter(v=>v.zones)){
+   const charge=x=>x==null?'Offert':euro(x);
+   box.append(el('h3',v.name+' · enbart för deras egna varor'),
+    note('Publicerade priser i euro efter paketvikt. Kontrollera skatt, exakt viktgräns, postnummer och eventuella tillägg i kassan. Transporttid i arbetsdagar efter expediering. Lägg till normalt 1–2 arbetsdagar för packning, upp till 3 under oktober–december.'),
+    table(['Destination','0–1 kg','1–2 kg','2–5 kg','Över 5 kg','Dagar'],v.zones.map(([countries,a,b,c,d,days])=>[countries,...[a,b,c,d].map(charge),days])),
+    note(v.note),externalLink(v.links[0],'Frakttabell hos '+v.name+' ↗'));
+  }
+ });
  view('Leverantörer & frakt',()=>{
   const box=panel('Program, fraktvillkor och kontakter');body.append(box);
   box.append(note('Eget program = leverantörens egen beskrivning. Kataloguppgift = extern uppgift som behöver bekräftas. EU-frakt = dokumenterad leverans utanför ursprungslandet. Export kan gälla pall. Alla fraktexempel är butikens eller grossistens villkor, inte Villa Geminas avtal. Saknad taxa kräver offert. Inget skickas från denna vy.'));
-  filters(box,['Befintliga','Nya',...vendors.map(v=>v.group)],(q,g)=>{
-   const list=vendors.filter(v=>(g==='Alla'||g===v.group||g===(v.items?'Befintliga':'Nya'))&&matches(q,v.name,v.note,v.contact,v.ask,...(v.items||[]).map(i=>i.label+' '+data.products.find(p=>p.id===i.id)?.name_sv)));
-   return [note(list.length+' träffar'),button('Exportera urval',()=>csv('villa-gemina-frakt',['Namn','Kontakt','Typ','Villkor','Källor'],list.map(v=>[v.name,v.contact,v.group,v.note,v.links.join(' ')]))),
+  box.append(note('Regionerna avser de '+expansion.length+' senaste kandidaterna. Grossistkontakt innebär att direktleverans är okänd. Kataloguppgifter, även telefonnummer, kan vara inaktuella.'));
+  filters(box,['Offertcenter','Alla tillägg','Utökad sökning',...vendors.map(v=>v.group)],(q,g,region)=>{
+   const list=vendors.filter(v=>(!region||region===v.region)&&(g==='Alla'||g===v.group||g==='Utökad sökning'&&v.region||g===(v.items?'Offertcenter':'Alla tillägg'))&&matches(q,v.name,v.region,v.town,v.note,v.contact,v.ask,...(v.articles||[]).map(a=>a.title),...(v.items||[]).map(i=>i.label+' '+data.products.find(p=>p.id===i.id)?.name_sv)));
+   return [note(list.length+' träffar'),button('Exportera urval',()=>csv('villa-gemina-frakt',['Namn','Region','Ort','Kontakt','Typ','Sortiment','Villkor','Källor'],list.map(v=>[v.name,v.region,v.town,v.contact,v.group,v.ask||v.items.map(i=>i.label).join(' / '),v.note,v.links.join(' ')]))),
     ...list.map(v=>{
      const card=el('section',null,'drop-card');
-     card.append(el('strong',v.name),el('span',v.group,'pill-status'),note(v.contact),el('p',v.note),note(v.ask||v.items.map(i=>i.label).join(' · ')));
+     card.append(el('strong',v.name),el('span',v.group,'pill-status'),note([v.town,v.region,v.contact].filter(Boolean).join(' · ')),el('p',v.note),note(v.ask||v.items.map(i=>i.label).join(' · ')));
      v.links.forEach((url,i)=>card.append(externalLink(url,'Källa '+(i+1)+' · '+new URL(url).hostname+' ↗')));
      card.append(letter(v),button('Räkna på leverans',()=>calc({supplier:v.name})));
      return card;
     })];
-  });
+  },true);
  });
  view('Produkter & inköpstak',()=>{
   const box=panel('Varumarginal före kundfrakt och betalning');body.append(box);
