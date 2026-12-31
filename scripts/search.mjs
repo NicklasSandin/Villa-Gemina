@@ -1,3 +1,4 @@
+import {styleNote} from './wine-notes.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {retailItems} from '../data/retail.js';
@@ -34,6 +35,8 @@ function labelIllustration(bytes){
 }
 export async function publishSearch(dir){
  const write=(file,data)=>writeFile(join(dir,file),data);
+ const bottles='assets/bottles.webp';
+ await write(bottles,labelIllustration(await readFile(join(dir,bottles))));
  const seen=new Set();
  for(const p of retailItems){
   if(seen.has(p.id)||!sections[p.section])throw Error('Check section or SKU '+p.id);
@@ -81,6 +84,10 @@ export async function publishSearch(dir){
     primaryImageOfPage:{'@type':'ImageObject',contentUrl:base+image(p),caption:label+' · '+name(p)}});
    const related=products.filter(q=>q.section===p.section&&q.id!==p.id).slice(0,4)
     .map(q=>'<a href="'+product(l,q)+'">'+esc(name(q))+'</a>').join('');
+   const wine=p.wine?styleNote(p,l):null;
+   const bottle=wine?`<div role="img" aria-label="${label} · ${wine.caption}" style="flex:0 0 24%;background:url('assets/bottles.webp') ${[2.5,21.5,40.5,59.5,78.5,97.5][wine.slot]}% center/625% auto no-repeat"></div>`:'';
+   const tasting=wine?`<strong>${wine.heading}</strong><p>${wine.taste}</p><strong>${wine.pair}</strong>`:'';
+   const reading=wine?`<p><small>${wine.caption} <a style="text-decoration:underline" href="${wine.href}">${wine.more} · ${wine.source}</a></small></p>`:'';
    const terms=p.wine?notice:notice.slice(notice.indexOf('. ')+2);
    await write(file,`<!doctype html><html lang="${l}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -89,13 +96,13 @@ export async function publishSearch(dir){
 <body class="guide"><header><a class="brand" href="/">VILLA GEMINA</a><nav>${switcher}</nav></header>
 <main><nav><a href="${path}">${title}</a> › <a href="${path}#group-${p.section}">${anchor(p.section)}</a></nav>
 <h1>${esc(name(p))}</h1><div class="guide-grid">
-<figure class="sku-photo" style="max-width:303px;align-self:start"><img width="303" height="303" src="${image(p)}" alt="${esc(name(p))} · ${label}"><figcaption>${label}</figcaption></figure>
-<div><p>${esc(p.description[l])}</p><a class="btn dark" href="shop.html?lang=${l}&amp;product=${p.id}">${more} →</a>
-<p><strong>${shipping}</strong></p><p>${terms}</p><small>${illustrations}</small></div></div>
+<figure class="sku-photo" style="display:flex;align-items:stretch;max-width:${wine?400:303}px;align-self:start">${bottle}<img style="width:${wine?76:100}%;align-self:center" width="303" height="303" src="${image(p)}" alt="${esc(name(p))} · ${label}"><figcaption>${label}</figcaption></figure>
+<div>${tasting}<p>${esc(p.description[l])}</p><a class="btn dark" href="shop.html?lang=${l}&amp;product=${p.id}">${more} →</a>
+<p><strong>${shipping}</strong></p><p>${terms}</p><small>${illustrations}</small>${reading}</div></div>
 <h2><a href="${path}#group-${p.section}">${anchor(p.section)}</a></h2><nav>${related}</nav></main></body></html>`);
    xml.push('<url><loc>'+url+'</loc><image:image><image:loc>'+base+image(p)+'</image:loc></image:image></url>');
   }
-  const card=p=>'<article id="'+p.id+'"><figure class="sku-photo"><img loading="lazy" width="303" height="303" src="'+image(p)+'" alt="'+esc(name(p))+' · '+label+'"><figcaption>'+label+'</figcaption></figure><h3><a href="'+product(l,p)+'">'+esc(name(p))+'</a></h3><p>'+esc(p.description[l])+'</p><a href="shop.html?lang='+l+'&amp;product='+p.id+'">'+more+' →</a></article>';
+  const card=p=>'<article id="'+p.id+'"><a href="'+product(l,p)+'"><figure class="sku-photo"><img loading="lazy" width="303" height="303" src="'+image(p)+'" alt="'+esc(name(p))+' · '+label+'"><figcaption>'+label+'</figcaption></figure></a><h3><a href="'+product(l,p)+'">'+esc(name(p))+'</a></h3><p>'+esc(p.description[l])+'</p><a href="shop.html?lang='+l+'&amp;product='+p.id+'">'+more+' →</a></article>';
   await write(path,'<!doctype html><html lang="'+l+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | '+subtitle+' · Villa Gemina</title><meta name="description" content="'+esc(desc)+'"><link rel="stylesheet" href="styles.css">'+links+social(path,title,desc,'assets/starters.webp')+list+'</head><body class="guide"><header><a class="brand" href="/">VILLA GEMINA</a><nav>'+guides+'</nav></header><main><p class="eyebrow">'+subtitle+' · '+shipping+'</p><h1>'+title+'</h1><a class="btn dark" href="shop.html?lang='+l+'">'+cta+' →</a><p>'+notice+' '+illustrations+'</p><nav>'+groups.map(k=>'<a href="#group-'+k+'">'+anchor(k)+'</a>').join('')+'</nav>'+groups.map(k=>'<section id="group-'+k+'"><h2>'+anchor(k)+'</h2><div class="guide-grid">'+products.filter(p=>p.section===k).map(card).join('\n')+'</div></section>').join('\n')+'</main></body></html>');
   xml.push('<url><loc>'+base+path+'</loc>'+products.map(p=>'<image:image><image:loc>'+base+image(p)+'</image:loc></image:image>').join('')+'</url>');
  }

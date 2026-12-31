@@ -160,6 +160,24 @@ function renderShop(){
  const info=retailById[p.id],card=el('article','product-card');card.id='sku-'+p.id;if(p.id===preferredProduct)card.classList.add('featured-product');
  const photo=shopPhoto(info,lang,localized(p));if(photo)card.append(photo);
  const group=el('div','product-card-heading');group.append(el('span','product-category',label(info?.section)||p.category));if(info&&info.where!=='both')group.append(el('span','product-region',info.where==='priego'?'Priego':'Caravaca'));card.append(group,el('h3','',localized(p)));if(info)card.append(el('p','product-description',loc(info.description)));
+ if(info){
+  const title=card.querySelector('h3'),details=el('a','product-details',localized(p));
+  details.href='product-'+lang+'-'+p.id+'.html';
+  details.style.textDecoration='underline';
+  details.style.textUnderlineOffset='4px';
+  title.replaceChildren(details);
+  card.style.cursor='pointer';
+  card.addEventListener('click',event=>{
+   if(event.target.closest('a,button,input,select')||window.getSelection()?.toString())return;
+   details.click();
+  });
+  if(photo){
+   const imageLink=el('a','product-image-link');
+   imageLink.href=details.href;
+   imageLink.tabIndex=-1;
+   photo.replaceWith(imageLink);imageLink.append(photo);
+  }
+ }
  const stock=stockFor(p);
  const unavailable=localPickup()&&!productForDestination(p.id,destination);
  const labelText=unavailable?tr('shipping'):stock==null?tr('available'):stock===0?tr('outOfStock'):tr('inStock')+' '+stock;

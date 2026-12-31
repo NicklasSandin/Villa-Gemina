@@ -1,5 +1,7 @@
 # Villa Gemina · Legio VII Gemina
 
+[Visit the Villa Gemina shop](https://www.villagemina.store/shop.html) · [Spanish food guide](https://www.villagemina.store/catalog-en.html) · [Guía de productos](https://www.villagemina.store/catalog-es.html) · [Produktguide](https://www.villagemina.store/catalog-sv.html)
+
 Family-led Roman-inspired rural hospitality and culinary concept near Priego de Córdoba and Almedinilla, Andalucía, Spain.
 
 **Project status:** preliminary planning — no property, permits, funding, opening date or confirmed operational availability is represented as secured. Guest requests are non-binding until manually confirmed. There are no online payments.
