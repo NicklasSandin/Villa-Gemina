@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { readFile, writeFile, readdir, cp, mkdir, rm, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -61,4 +61,18 @@ for (const page of ['index.html', 'priego.html', 'caravaca.html', 'project.html'
 }
 
 await (await import('./search.mjs')).publishSearch(output);
+
+// Render links as static HTML on all customer-facing pages, including product guides.
+const social = `<div class="vg-social" role="group" aria-label="Villa Gemina" style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 24px;padding:10px 16px;background:#203d33;color:#fff;font:600 15px/1.4 system-ui,sans-serif">
+<a href="https://www.instagram.com/villagemina/" target="_blank" rel="noopener noreferrer" style="color:inherit;padding:12px 4px;text-decoration:underline;text-underline-offset:4px">Instagram · @villagemina</a>
+<a href="https://www.facebook.com/profile.php?id=61598250541972" target="_blank" rel="noopener noreferrer" style="color:inherit;padding:12px 4px;text-decoration:underline;text-underline-offset:4px">Facebook · Villa Gemina</a>
+</div>`;
+for (const page of await readdir(output)) {
+  if (!/^(index|destinations|caravaca|priego|shop|booking|project|catalog-[a-z]+|product-[a-z]+-[\w-]+)\.html$/.test(page)) continue;
+  const file = resolve(output, page);
+  const html = await readFile(file, 'utf8');
+  const marker = /<footer\b/i.test(html) ? /<footer\b/i : /<\/body>/i;
+  if (!marker.test(html)) throw new Error('Missing social link anchor in ' + page);
+  await writeFile(file, html.replace(marker, social + 'console.log('PASS:'));
+}
 console.log('PASS: static website exported to public/');
