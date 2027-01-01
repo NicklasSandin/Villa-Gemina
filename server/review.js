@@ -282,6 +282,53 @@ export const review={
  },
  "extra": [
   {
+    "name": "Hemp Fabric",
+    "region": "Andalusien",
+    "town": "Almería, Spanien",
+    "contact": "europe@hempfabric.es · +34 602 004 096",
+    "note": "Spansk tillverkning av 100 % hampaplagg; 260 g/m² och tyngre alternativ. White label enligt produktkatalog. Begär B2B-priser, prover, minimiorder och separat bekräftelse av direktleverans.",
+    "ask": "camisetas 100 % cáñamo 260 y 330 g/m², marca propia y condiciones B2B",
+    "links": [
+      "https://hempfabric.es/en/contact/",
+      "https://hempfabric.es/en/product/100-hemp-tee-shirts-260/"
+    ],
+    "group": "Grossistkontakt"
+  },
+  {
+    "name": "888 Wholesale",
+    "town": "Ungern",
+    "contact": "Kontakt via webbplats",
+    "note": "Publicerad 180 g/m² T-shirt: 55 % hampa och 45 % bomull. Private label och produktion från 100 exemplar per modell enligt katalog; kontrollera färgminimum, pris och logistik. Inte en bekräftad leverantör av 100 % hampa.",
+    "ask": "hemp-blend T-shirts, 100% hemp alternatives, samples and wholesale quotation",
+    "links": [
+      "https://www.888wholesale.co/products/hemp-t-shirt"
+    ],
+    "group": "Grossistkontakt"
+  },
+  {
+    "name": "Qingdao Huawo Textiles",
+    "town": "Qingdao, Kina",
+    "contact": "info@huawotex.com · +86 532 5824 7158",
+    "note": "Tillverkare av textil och plagg i hampa, bambu och ekologisk bomull. Begär specifikation, prover, grossistoffert och fraktvillkor; ingen bekräftad EU-direktleverans.",
+    "ask": "100% hemp jersey T-shirts, fabric weight, samples and bulk delivery to Spain",
+    "links": [
+      "https://www.huawotex.com/"
+    ],
+    "group": "Grossistkontakt"
+  },
+  {
+    "name": "Conservas Dani",
+    "region": "Katalonien",
+    "town": "Vilassar de Mar, Barcelona",
+    "contact": "+34 93 754 07 00 · Kontaktformulär",
+    "note": "Konserver och kryddor. Begär aktuella B2B-priser, konsumentförpackningar, leveransländer och bekräftelse av ett dropshippingprogram.",
+    "ask": "conservas, especias, catálogo B2B y condiciones de dropshipping",
+    "links": [
+      "https://danionline.es/content/contacto.html"
+    ],
+    "group": "Grossistkontakt"
+  },
+  {
    "name": "Dietisur",
    "contact": "web@dietisur.es",
    "note": "Förstahandsval för en gemensam låda. Neutral förpackning, manuell order och lagerfil varje timme. Ordinarie grossistleveranser ES/PT fastland m.fl. Upp till 30 kg på halvön normalt 6 € för rumstemperatur, fritt från 100 € netto. Kylt 9 € respektive 150 €. Begär separat dropshippingpris, landlista och pris för tre konsumentvaror. Grossistpriser kräver konto.",
@@ -366,8 +413,8 @@ export const review={
   },
   {
    "name": "Iberdelicatessen",
-   "contact": "Förfrågan via branschkatalog",
-   "note": "Katalog uppger anonym leverans, spårning, produktfil och nationell leverans nästa dag. Be om färsk prislista, bolagsuppgifter och separat bekräftelse för EU-export.",
+   "contact": "+34 662 194 584 (kataloguppgift, ej verifierat) · Kontaktformulär",
+   "note": "Katalog uppger anonym leverans, spårning, produktfil och nationell leverans nästa dag. Katalogens e-postdomän bör inte användas utan verifiering. Kontrollera att företaget fortfarande är aktivt via telefon eller kontaktformuläret före offert.",
    "links": [
     "https://www.proveedores.com/proveedores/iberdelicatessen/"
    ],
