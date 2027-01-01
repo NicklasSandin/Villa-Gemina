@@ -222,7 +222,33 @@ function renderBasket(){
  if(wrongFarm())lines.append(el('p','error',tr('localOnly')));
  if(!cart.size)lines.append(el('p','fine',tr('empty')));$('cart-total').textContent=money(total);updateButton();
 }
-function updateButton(){submit.disabled=wrongFarm()||submitting||done||!catalog.ready||(page==='shop'&&(!cart.size||invalidBasket()))||(page==='booking'&&!catalog.services.length);submit.textContent=submitting?tr('sending'):tr(page==='booking'?'sendBooking':'sendOrder');}
+function immediate(){
+ if(page!=='shop'||!catalog.paypalLive||localPickup()||!cart.size||$('payment-choice').value!=='paypal')return null;
+ let amount=0,shipping=0,vat;
+ const postal=$('postal').value.trim().replaceAll(' ','').toUpperCase();
+ for(const [id,n] of cart){
+  const p=catalog.products.find(x=>x.id===id),r=p?.offer;
+  if(!r||r.remaining<n||r.country!==$('country').value||!postal.startsWith(r.prefix)||Date.parse(r.expires)<=Date.now()+300000||
+    (vat!==undefined&&vat!==r.shipping_vat))return null;
+  vat=r.shipping_vat;shipping+=r.shipping*n;amount+=p.price_cents*n;
+ }
+ return {amount:amount+shipping,shipping};
+}
+function updateButton(){submit.disabled=wrongFarm()||submitting||done||!catalog.ready||(page==='shop'&&(!cart.size||invalidBasket()))||(page==='booking'&&!catalog.services.length);submit.textContent=submitting?tr('sending'):tr(page==='booking'?'sendBooking':'sendOrder');
+ if(page!=='shop')return;
+ const offer=immediate(),label=$('pay-method');
+ if(offer){
+  const title={sv:'Gå till betalning',en:'Continue to payment',es:'Continuar al pago'}[lang];
+  submit.textContent=title+' · '+money(offer.amount);
+  label.dataset.instant='yes';
+  label.textContent=({sv:'Frakt ingår med ',en:'Includes delivery of ',es:'Incluye envío de '}[lang])+money(offer.shipping)+' · PayPal';
+  $('shipping-summary').textContent=({sv:'Lager och frakt bekräftade. Kort utan konto kan erbjudas av PayPal.',en:'Stock and shipping confirmed. PayPal may offer guest card payment.',es:'Stock y envío confirmados. PayPal puede ofrecer pago con tarjeta sin cuenta.'}[lang]);
+ }else if(label.dataset.instant){
+  delete label.dataset.instant;
+  label.textContent=[...cart.keys()].some(id=>retailById[id]?.wine)?tr('noWinePay'):catalog.paypalLive?tr('paypalLive'):tr('sepa');
+  $('shipping-summary').textContent=tr(localPickup()?'pickupNote':'costNote');
+ }
+}
 async function loadCatalog(){
  const seq=++loadSeq;const selected=destination;loaded=false;catalog={ready:false,services:[],products:[]};renderLocale();
  try{const r=await fetch('/api/gemina?action=catalog&destination='+encodeURIComponent(selected),{cache:'no-store',priority:'high'});if(!r.ok)throw Error('catalog');const result=await r.json();if(seq!==loadSeq)return;catalog=result;if(page==='shop'&&catalog.ready)restoreBasket();}
@@ -243,7 +269,7 @@ if(page==='booking'){
  $('visit-date').min=today();$('visit-date').max=addDays(today(),730);
  for(const id of ['service','visit-date','guests','nights'])$(id).addEventListener('input',updateQuote);
 }else{
- $('method').onchange=()=>{shippingFields();renderShop()};$('country').onchange=shippingFields;
+ $('method').onchange=()=>{shippingFields();renderShop()};$('country').onchange=()=>{shippingFields();updateButton()};$('payment-choice').onchange=updateButton;
  for(const group of ['wine','honey','bread','meat','dairy','oil']){
  const btn=el('button','');btn.type='button';btn.dataset.group=group;
  btn.onclick=()=>{$('search').value='';$('filter').value=group;renderShop()};$('quick').append(btn);
@@ -257,6 +283,11 @@ form.addEventListener('submit',async event=>{
  const data={destination,name:values.name,email:values.email,phone:values.phone||'',note:values.note||'',consent:values.consent==='on',language:lang,request_key:key};
  if(page==='booking')Object.assign(data,{service_id:values.service_id,start_date:values.start_date,guests:Number($('guests').value),nights:Number($('nights').value)});
  else Object.assign(data,{payment_choice:values.payment_choice,adult_confirmed:values.adult==='on',fulfillment_method:values.fulfillment_method,shipping_address:values.shipping_address,shipping_country:values.shipping_country,shipping_postcode:values.shipping_postcode,shipping_city:values.shipping_city,pickup_date:values.pickup_date||null,items:[...cart].map(([product_id,quantity])=>({product_id,quantity,price_cents:catalog.products.find(p=>p.id===product_id).price_cents}))});
+ const offer=immediate();
+ if(offer){
+  data.instant=true;data.amount=offer.amount;
+  for(const line of data.items)line.revision=catalog.products.find(x=>x.id===line.product_id).offer.revision;
+ }
  submitting=true;$('destination-select').disabled=true;form.inert=true;setMessage('');updateButton();
  try{
   const r=await fetch('/api/gemina?action='+(page==='booking'?'booking':'order'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -264,6 +295,9 @@ form.addEventListener('submit',async event=>{
    const msg=result.error||'';
    if(page==='shop')throw Error(tr(/postal code/i.test(msg)?'postalError':r.status===409||/available at this/.test(msg)?'outdated':r.status===400?'detailsError':'error'));
    throw Error(r.status===400?tr('invalid'):tr('error'));
+  }
+  if(result.pay){
+   done=true;cart.clear();saveBasket();location.assign('/pay.html#'+result.pay);return;
   }
   done=true;setMessage(tr('pending')+' '+result.ref+' · '+tr(page==='shop'?'total':'finalTotal')+' '+(page==='booking'&&data.service_id==='motor-tour'&&result.total_cents===0?tr('priceRequest'):money(result.total_cents)),'success');
   form.reset();if(page==='shop'){cart.clear();saveBasket();countries();renderShop();}else updateQuote();message.scrollIntoView({block:'nearest'});

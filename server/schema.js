@@ -137,3 +137,6 @@ schema.push(`ALTER TABLE vg_payments ADD COLUMN IF NOT EXISTS pp_order text,
  ADD COLUMN IF NOT EXISTS pp_approval text, ADD COLUMN IF NOT EXISTS pp_capture_started boolean DEFAULT false,
  ADD COLUMN IF NOT EXISTS pp_fee integer`,
  `CREATE UNIQUE INDEX IF NOT EXISTS vg_pp_order ON vg_payments(pp_order) WHERE pp_order IS NOT NULL`);
+
+
+schema.push('ALTER TABLE vg_products ADD COLUMN IF NOT EXISTS instant jsonb');

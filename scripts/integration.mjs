@@ -431,6 +431,7 @@ console.log('PASS: direct shipping, supplier agreement, price change, freight, c
   if(url.endsWith('/webhooks'))return Response.json(init.body?{id:'MOCKHOOK',...JSON.parse(init.body)}:{webhooks:[]});
   if(url.endsWith('/orders')){
    created++;
+   assert.equal(JSON.parse(init.body).payment_source.paypal.experience_context.landing_page,'GUEST_CHECKOUT');
    unit={...JSON.parse(init.body).purchase_units[0],payee:{merchant_id:merchant}};
    return Response.json({id:order,intent:'CAPTURE',purchase_units:[unit],links:[{rel:'payer-action',href:'https://www.paypal.com/checkoutnow?token='+order}]});
   }
@@ -471,6 +472,23 @@ console.log('PASS: direct shipping, supplier agreement, price change, freight, c
  await call('paypal-return',{order,token},200,{auth:false});
  assert.equal(charged,1);
  assert.equal((await call('payment-view',{token})).state,'paid');
+ const rule={id:'oil',country:'SE',prefix:'111',checked:true,reference:'supplier test',supplier:quote.supplier,remaining:1,hours:3,shipping:500,vat:1000,cost:0,extra:0,revision:null};
+ await call('instant-save',rule,401,{auth:false});
+ await call('instant-save',{...rule,cost:800},409);
+ await call('instant-save',rule);
+ const offer=(await call('catalog')).products.find(p=>p.id==='oil').offer;
+ assert.equal(offer.supplier,undefined);
+ assert.equal(offer.cost,undefined);
+ const fast={...directBody,request_key:randomUUID(),instant:true,amount:1395,payment_choice:'paypal',items:[{...directBody.items[0],revision:offer.revision}]};
+ await call('order',{...fast,amount:1},409,{auth:false,ip:'instant'});
+ await call('order',{...fast,shipping_postcode:'11222'},409,{auth:false,ip:'instant'});
+ const paidLink=await call('order',fast,201,{auth:false,ip:'instant'});
+ assert.equal(paidLink.status,'confirmed');
+ assert.ok((await call('payment-view',{token:paidLink.pay})).checkout);
+ await call('order',{...fast,request_key:randomUUID()},409,{auth:false,ip:'instant'});
+ const pending=(await call('payments')).list.find(x=>x.token===paidLink.pay);
+ await call('payments',{op:'void',id:pending.order_id,payment:pending.id,checked:true});
+ await call('order-status',{id:pending.order_id,status:'cancelled'});
  await call('paypal-live',{disable:true,password});
  transport=saved;
 }

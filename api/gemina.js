@@ -1,7 +1,7 @@
 import * as live from '../server/paypal-live.js';
 import {sandbox,sandboxStatus} from '../server/paypal.js';
 import {status as automation,events,setup,sendLink,wiseHook} from '../server/automation.js';
-import {payments,instruction} from '../server/payments.js';
+import {payments,instruction,token} from '../server/payments.js';
 import {fundingPlans,importFunding} from '../server/funding.js';
 import {supplierMail,dropBoard,saveDrop,dashboard,dispatch,answer,closeRequest} from '../server/rfq.js';
 import {meeting,archive} from '../server/meetings.js';
@@ -22,7 +22,7 @@ async function body(req,limit=20000){
 const mutations={
  'meeting-add':store.addMeeting,
  'booking-status':store.setBookingStatus,'booking-quote':store.quoteBooking,'shipping-quote':store.quoteShipping,'order-status':store.setOrderStatus,'customer-save':store.saveCustomer,
- 'purchase-save':store.savePurchase,'product-save':store.saveProduct,'service-save':store.saveService,'capacity-save':store.saveCapacity,
+ 'purchase-save':store.savePurchase,'instant-save':store.setInstant,'product-save':store.saveProduct,'service-save':store.saveService,'capacity-save':store.saveCapacity,
  'finance-add':store.addFinance,'finance-delete':store.deleteFinance
 };
 export function makeHandler({getDb=database,configured=hasDatabase,env=process.env,transport=fetch}={}){
@@ -47,7 +47,19 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
    const db=await getDb();
    if(['booking','order'].includes(action)&&!cfg.configured)throw new HttpError(503,'Booking and order requests are not yet open. No information has been saved.');
    if(method==='POST'&&action==='booking'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);return json(await store.createBooking(db,data),201);}
-   if(method==='POST'&&action==='order'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);return json(await store.createOrder(db,data),201);}
+   if(method==='POST'&&action==='order'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);
+    const result=await store.createOrder(db,data,async(c,order)=>{
+     const a=await automation(c,cfg,env);
+     if(!a.live)throw new HttpError(409,'PayPal unavailable.');
+     const bill=await store.reserveInstant(c,order,data);
+     await payments(db,{...bill,op:'issue',provider:'paypal',checkout:true,checked:true},cfg,env,c);
+     const p=(await c.query("UPDATE vg_payments SET expires=$2,mail_state=$3 WHERE order_id=$1 RETURNING id",[order.id,bill.expires,a.from?'queued':null])).rows[0];
+     return {...order.added,status:'confirmed',pay:token(cfg.secret,p.id),queued:a.from?p.id:null};
+    });
+    const {queued,...response}=result;
+    if(queued)try{await sendLink(db,queued,cfg,env,transport)}catch{/* Payment remains accessible in admin. */}
+    return json(response,201);
+   }
    if(method==='POST'&&action==='login'){const result=await login(db,req,cfg,await body(req));return json({ok:true,email:result.email},200,{'Set-Cookie':result.cookie});}
    if(method==='POST'&&action==='logout')return json({ok:true},200,{'Set-Cookie':await logout(db,req)});
    if(method==='POST'&&action==='rfq-response'&&cfg.configured){

@@ -23,7 +23,9 @@ export async function getCatalog(db,location='priego'){
   destination:dest,
   sepa:!!(await one(db,'SELECT 1 FROM vg_bank WHERE active')),
   services:await rows(db,"SELECT id,name_en,name_es,name_sv,price_cents,unit,max_guests,nights FROM vg_services WHERE active=true AND id NOT LIKE 'castrum-%' ORDER BY id"),
-  products:await rows(db,`SELECT id,name_en,name_es,name_sv,category,price_cents,stock+stock_caravaca AS stock,stock AS stock_priego_local,stock_caravaca AS stock_caravaca_local,active FROM vg_products WHERE active=true ORDER BY category,id`)
+  products:await rows(db,`SELECT id,name_en,name_es,name_sv,category,price_cents,stock+stock_caravaca AS stock,stock AS stock_priego_local,stock_caravaca AS stock_caravaca_local,active,
+  CASE WHEN (instant->>'remaining')::int>0 AND (instant->>'expires')::timestamptz>now()
+    AND (instant->>'price')::int=price_cents THEN (instant - 'supplier' - 'reference' - 'cost' - 'vat' - 'extra') || jsonb_build_object('shipping_vat',instant->'vat') ELSE NULL END AS offer FROM vg_products WHERE active=true ORDER BY category,id`)
  };
 }
 export async function createBooking(db,body){
@@ -43,7 +45,7 @@ export async function createBooking(db,body){
   return {ref:duplicate.ref,status:duplicate.status,total_cents:duplicate.total_cents};
  });
 }
-export async function createOrder(db,body){
+export async function createOrder(db,body,checkout){
  const person=contact(body);const key=uuid(body.request_key,'Request key');const method=body.fulfillment_method??'pickup';
  if(!['shipping','pickup'].includes(method))bad('Invalid delivery method.');
  let delivery=null;
@@ -75,6 +77,7 @@ export async function createOrder(db,body){
    [id,key,ref('VG-O'),cus.id,person.name,person.email,person.phone,total,pickup,person.note,dest,delivery]);
   if(!added){const duplicate=await one(c,'SELECT ref,status,total_cents,contact_email,destination FROM vg_orders WHERE request_key=$1',[key]);if(!duplicate||duplicate.contact_email!==person.email||duplicate.destination!==dest)conflict('Request identifier already used.');return {ref:duplicate.ref,status:duplicate.status,total_cents:duplicate.total_cents};}
   for(const p of available)await c.query('INSERT INTO vg_order_items(order_id,product_id,product_name,quantity,price_cents) VALUES($1,$2,$3,$4,$5)',[id,p.id,p.name_en,desired.get(p.id),p.price_cents]);
+  if(body.instant===true&&checkout)return checkout(c,{id,delivery,desired,added,total,available,requestedPrices});
   return added;
  });
 }
@@ -287,4 +290,55 @@ export async function addMeeting(db,b){
   await audit(c,'meeting-added',id);
   return {id};
  });
+}
+
+
+// A supplier allocation is separate from both physical shops. No estimate is eligible.
+export async function setInstant(db,b){
+ const id=slug(b.id,'Product');
+ return transaction(db,async c=>{
+  const p=await one(c,'SELECT * FROM vg_products WHERE id=$1 FOR UPDATE',[id]);
+  if(!p)missing();
+  if((p.instant?.revision??null)!==b.revision)conflict('Ladda om produkten först.');
+  let rule=null;
+  if(!b.disable){
+   const deal=await one(c,'SELECT * FROM vg_purchasing WHERE product_id=$1 FOR UPDATE',[id]);
+   if(!p.active||!retailById[id]||retailById[id].wine||!deal?.supplier?.trim()||deal.stage!=='agreed'||!deal.cost_cents||deal.vat_bp==null||deal.supplier!==b.supplier)
+    conflict('Kontrollera aktiv vara, avtal, leverantör, inköp och moms. Vin är spärrat.');
+   if(b.checked!==true||!euCountries.includes(b.country)||!/^([A-Z0-9-]{1,12})?$/.test(b.prefix??''))bad('Kontrollera land, postnummerområde och lagerbekräftelse.');
+   const hours=integer(b.hours,'Giltighet',1,720);
+   rule={revision:newId(),supplier:deal.supplier,price:p.price_cents,country:b.country,prefix:b.prefix||'',
+    remaining:integer(b.remaining,'Reserverat saldo',1,100000),expires:new Date(Date.now()+hours*3600000).toISOString(),
+    reference:text(b.reference,'Avtalsreferens',{min:2,max:200}),shipping:integer(b.shipping,'Frakt',0,1000000),
+    cost:integer(b.cost,'Kostnad',0,1000000),extra:integer(b.extra,'Övrigt',0,1000000),vat:integer(b.vat,'Moms',0,10000)};
+   const net=p.price_cents*10000/(10000+deal.vat_bp)+rule.shipping*10000/(10000+rule.vat);
+   if(!net||deal.cost_cents+deal.extra_cents+rule.cost+rule.extra+Math.ceil((p.price_cents+rule.shipping)*44/1000)+35>net*.65+1e-7)
+    conflict('Under 35 % marginal efter frakt och PayPal.');
+  }
+  await c.query('UPDATE vg_products SET instant=$2 WHERE id=$1',[id,rule]);
+  await audit(c,rule?'checkout:enable':'checkout:disable',id);
+  return {ok:true};
+ });
+}
+export async function reserveInstant(c,{id,delivery,desired,total,available,requestedPrices},body){
+ if(delivery?.payment!=='paypal')conflict('PayPal shipping required.');
+ const items=await rows(c,'SELECT * FROM vg_products WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE',[[...desired.keys()]]);
+ const deals=await rows(c,'SELECT * FROM vg_purchasing WHERE product_id=ANY($1::text[]) ORDER BY product_id FOR UPDATE',[[...desired.keys()]]);
+ let shipping=0,cost=0,extra=0,vat,expires=Date.now()+3600000;
+ const allocations=[];
+ if(items.length!==available.length)conflict('Product changed.');
+ for(const p of items){
+  const r=p.instant,q=desired.get(p.id),d=deals.find(x=>x.product_id===p.id);
+  if(!p.active||!retailById[p.id]||retailById[p.id].wine||!r||r.remaining<q||r.price!==p.price_cents||requestedPrices.get(p.id)!==r.price||
+    !d||d.stage!=='agreed'||d.supplier!==r.supplier||!d.cost_cents||d.vat_bp==null||r.country!==delivery.country||
+    !delivery.postcode.replaceAll(' ','').toUpperCase().startsWith(r.prefix)||Date.parse(r.expires)<=Date.now()||
+    (vat!==undefined&&vat!==r.vat)||body.items.find(x=>x.product_id===p.id)?.revision!==r.revision)conflict('Offer changed.');
+  vat=r.vat;shipping+=q*r.shipping;cost+=q*r.cost;extra+=q*r.extra;expires=Math.min(expires,Date.parse(r.expires));
+  allocations.push({site:'supplier',supplier:r.supplier,product_id:p.id,quantity:q,reference:r.reference});
+  await c.query('UPDATE vg_products SET instant=$2 WHERE id=$1',[p.id,{...r,remaining:r.remaining-q,revision:newId()}]);
+ }
+ if(body.amount!==total+shipping||shipping>1000000||expires<Date.now()+300000)conflict('Total or validity changed.');
+ await c.query("UPDATE vg_orders SET status='confirmed',shipping_cents=$2,allocations=$3,updated_at=now() WHERE id=$1",[id,shipping,JSON.stringify(allocations)]);
+ await audit(c,'order:instant',id);
+ return {id,amount:total+shipping,shipping_cost:cost,shipping_vat:vat,fee:extra,expires:new Date(expires)};
 }

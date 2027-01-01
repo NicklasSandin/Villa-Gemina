@@ -79,7 +79,7 @@ export async function start(db,b,cfg,send){
   const o=await api('/v2/checkout/orders',{intent:'CAPTURE',purchase_units:[{reference_id:p.id,invoice_id:p.id,
    description:'Villa Gemina '+p.ref,amount:money(p),shipping:{name:{full_name:p.contact_name},
     address:{address_line_1:d.address,admin_area_2:d.city,postal_code:d.postcode||undefined,country_code:d.country}}}],
-   payment_source:{paypal:{experience_context:{shipping_preference:'SET_PROVIDED_ADDRESS',user_action:'PAY_NOW',
+   payment_source:{paypal:{experience_context:{landing_page:'GUEST_CHECKOUT',shipping_preference:'SET_PROVIDED_ADDRESS',user_action:'PAY_NOW',
     return_url:shop+'/pay.html?pp=return',cancel_url:shop+'/pay.html?pp=cancel'}}}},p.id);
   verify(o,p,s);
   const url=o.links?.find(x=>['payer-action','approve'].includes(x.rel))?.href;

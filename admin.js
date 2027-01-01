@@ -2,7 +2,7 @@ import {renderPayments} from './payment-ui.js';
 import {renderDrop} from './drop-ui.js';
 import {renderOffers} from './rfq-ui.js';
 import {calculatePurchase,floor35,minimumPrice,negotiationGap} from './data/pricing.js';
-import {retailById} from './data/retail.js';
+import {retailById,euCountries} from './data/retail.js';
 import {destinationNames} from './data/destinations.js';
 const $=id=>document.getElementById(id);
 let data=null,tab=location.hash==='#payments'?'payments':location.hash==='#supplier-mail'||location.hash==='#dropshipping'?'dropshipping':location.hash==='#funding'?'funding':location.hash==='#project'?'project':'overview',filter='',statusFilter='',busy=false,seq=0,locationFilter='all';
@@ -110,7 +110,7 @@ function render(){if(!data)return;document.querySelectorAll('[data-tab]').forEac
  if(tab==='offers'){root.append(button('Gmail · följ upp direktleveranser',()=>{location.hash='supplier-mail';go('dropshipping')}))}
  if(tab==='offers'){renderOffers(root,{api,data,refresh,el,button,panel,note,euro,metric,table,multiline,externalLink}).catch(e=>root.append(note(e.message)));return;}
  if(tab==='purchasing'){renderPurchasing(root);return;}
- if(tab==='products'){const p=panel('Produktregister');p.append(button('Ny produkt',()=>productEdit({}), 'small-btn primary'));p.append(table(['Produkt','Kategori','Gårdsbutik','Pris','Lager Priego','Lager Caravaca','Aktiv','Åtgärd'],data.products.map(r=>[multiline(r.name_sv,r.id),r.category,({priego:'Priego',caravaca:'Caravaca',both:'Båda'}[retailById[r.id]?.where]||'Båda'),euro(r.price_cents),r.stock??'Ej inventerat',r.stock_caravaca??'Ej inventerat',r.active?'Ja':'Nej',button('Redigera',()=>productEdit(r))])));p.append(note('Tomt lagersaldo = ännu inte inventerat. Ange faktisk kvantitet innan du bekräftar en order.'));root.append(p);return;}
+ if(tab==='products'){const p=panel('Produktregister');p.append(button('Ny produkt',()=>productEdit({}), 'small-btn primary'));p.append(table(['Produkt','Kategori','Gårdsbutik','Pris','Lager Priego','Lager Caravaca','Aktiv','Åtgärd','Direktbetalning'],data.products.map(r=>[multiline(r.name_sv,r.id),r.category,({priego:'Priego',caravaca:'Caravaca',both:'Båda'}[retailById[r.id]?.where]||'Båda'),euro(r.price_cents),r.stock??'Ej inventerat',r.stock_caravaca??'Ej inventerat',r.active?'Ja':'Nej',button('Redigera',()=>productEdit(r)),retailById[r.id]&&!retailById[r.id].wine?button(r.instant?(Date.parse(r.instant.expires)>Date.now()&&r.instant.remaining&&r.price_cents===r.instant.price?r.instant.country+' · '+r.instant.remaining+' kvar':'Pausad'):'Ställ in',()=>instantEdit(r)):'—'])));p.append(note('Tomt lagersaldo = ännu inte inventerat. Ange faktisk kvantitet innan du bekräftar en order.'));root.append(p);return;}
  if(tab==='services'){const p=panel('Bokningsbara tjänster');p.append(table(['Tjänst','Pris','Enhet','Aktiv','Åtgärd'],data.services.filter(r=>!r.id.startsWith('castrum-')).map(r=>[r.name_sv,euro(r.price_cents),({package:'per person / paket',night:'per plats / natt',person:'per person',family:'per familj'})[r.unit],r.active?'Ja':'Nej',button('Redigera',()=>edit(r.name_sv,[{key:'price',label:'Pris (€)',type:'number',value:r.price_cents/100,min:0,step:0.01},{key:'active',label:'Aktiv tjänst',type:'checkbox',value:r.active}],'service-save',v=>({id:r.id,price_cents:Math.round(Number(v.price)*100),active:v.active})))])));root.append(p);const c=panel('Kapacitet');c.append(table(['Destination','Resurs','Kapacitet','Åtgärd'],data.resources.filter(r=>r.id!=='castrum').map(r=>[r.id.startsWith('caravaca-')?destinationNames.caravaca:destinationNames.priego,r.name,r.capacity,button('Ändra',()=>edit('Ändra kapacitet',[{key:'capacity',label:'Kapacitet',type:'number',value:r.capacity,min:0,max:10000,step:1}],'capacity-save',v=>({id:r.id,capacity:Number(v.capacity)})))])));c.append(note('Kapaciteten är en preliminär planeringsgräns. Justera efter verkligt tillstånd och bemanning.'));root.append(c);return;}
  if(tab==='finance'){finance(root);return;}
  if(tab==='audit'){const p=panel('Ändringshistorik');p.append(table(['Tid','Händelse','Post'],data.auditLog.map(r=>[new Date(r.created_at).toLocaleString('sv-SE',{timeZone:'Europe/Madrid'}),r.action,r.target])));root.append(p);}
@@ -424,4 +424,25 @@ function drawFunding(root,funding,destination){
  }
  for(const name of views.keys())nav.append(button(name,()=>select(name)));
  select(views.has(fundingView)?fundingView:funding.sections[0][0]);
+}
+
+
+function instantEdit(p){
+ const rule=p.instant||{},deal=data.purchases.find(x=>x.product_id===p.id);
+ const number=(key,label,value,step=1,min=0)=>({key,label,value,type:'number',step,min});
+ const cents=x=>Math.round(Number(x)*100);
+ edit('Direktbetalning · '+p.name_sv,[
+  {key:'action',label:'Beslut',options:[['off','Stäng av'],['on','Aktivera eller ersätt hela saldot']],value:rule.revision?'on':'off'},
+  {key:'country',label:'Leveransland',options:euCountries.map(c=>[c,c]),value:rule.country||'ES'},
+  {key:'prefix',label:'Postnummer börjar med (tomt = hela landet)',value:rule.prefix,required:false},
+  number('remaining','Nytt reserverat antal hos leverantören',rule.remaining??0),
+  number('hours','Giltighet i timmar från nu (1–720)',24),
+  number('shipping','Kundfrakt per styck inkl. moms (€)',(rule.shipping||0)/100,.01),
+  number('cost','Verklig frakt per styck exkl. moms (€)',(rule.cost||0)/100,.01),
+  number('vat','Fraktmoms (%)',(rule.vat||0)/100,.01),
+  number('extra','Övrig kostnad per styck (€)',(rule.extra||0)/100,.01),
+  {key:'reference',label:'Leverantörens underlag',value:rule.reference,required:false},
+  {key:'checked',type:'checkbox',full:true,label:'Jag har bekräftat reserverat saldo, frakt per styck för hela området, livsmedelsinformation och moms med '+(deal?.supplier||'leverantören')+'. Kontrollera obetalda reservationer innan saldot ersätts. Tidigare giltighet upphör '+(rule.expires?new Date(rule.expires).toLocaleString('sv-SE'):'–')+'.'}
+ ],'instant-save',v=>({id:p.id,revision:rule.revision??null,disable:v.action==='off',country:v.country,prefix:v.prefix.trim().toUpperCase(),supplier:deal?.supplier,
+ remaining:Number(v.remaining),hours:Number(v.hours),shipping:cents(v.shipping),cost:cents(v.cost),vat:cents(v.vat),extra:cents(v.extra),reference:v.reference,checked:v.checked}));
 }
