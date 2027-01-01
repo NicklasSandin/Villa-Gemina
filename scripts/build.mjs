@@ -68,7 +68,7 @@ const social = `<div class="vg-social" role="group" aria-label="Villa Gemina" st
 <a href="https://www.facebook.com/profile.php?id=61598250541972" target="_blank" rel="noopener noreferrer" style="color:inherit;padding:12px 4px;text-decoration:underline;text-underline-offset:4px">Facebook · Villa Gemina</a>
 </div>`;
 for (const page of await readdir(output)) {
-  if (!/^(index|destinations|caravaca|priego|shop|booking|catalog-[a-z]+|product-[a-z]+-[\w-]+)\.html$/.test(page)) continue;
+  if (!/^(index|destinations|caravaca|priego|shop|booking|catalog-[a-z]+|journal-[a-z-]+|preview-[a-z-]+|product-[a-z]+-[\w-]+)\.html$/.test(page)) continue;
   const file = resolve(output, page);
   const html = await readFile(file, 'utf8');
   const marker = /<footer\b/i.test(html) ? /<footer\b/i : /<\/body>/i;
@@ -76,3 +76,4 @@ for (const page of await readdir(output)) {
   await writeFile(file, html.replace(marker, match => social + match));
 }
 console.log('PASS: static website exported to public/');
+
