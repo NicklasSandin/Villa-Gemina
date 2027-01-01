@@ -164,14 +164,15 @@ export async function supplierMail(db,b){
   const sender=mailbox(b.sender);
   if(!Array.isArray(b.messages)||!b.messages.length||b.messages.length>100)bad('Kontrollera antalet mejl.');
   const records=b.messages.map(m=>{
-   if(!m||!review.extra.some(v=>v.name===m.vendor)||!validId(m.id)||!validId(m.thread)||
+   if(!m||!(review.extra.some(v=>v.name===m.vendor)||
+    (m.external===true&&typeof m.vendor==="string"&&/^[\p{L}\p{N}][\p{L}\p{N} .&()'’-]{1,119}$/u.test(m.vendor)))||!validId(m.id)||!validId(m.thread)||
     typeof m.sent!=='string'||!/^\d{4}-\d\d-\d\dT/.test(m.sent)||!Number.isFinite(Date.parse(m.sent)))bad('Kontrollera utskicksfilen.');
-   return {id:m.id,thread:m.thread,sender,recipient:mailbox(m.recipient),vendor:m.vendor,
+   return {id:m.id,thread:m.thread,sender,recipient:mailbox(m.recipient),vendor:m.vendor,notes:text(m.notes,"Anteckningar",{max:4000}),
     subject:text(m.subject,'Ämne',{min:1,max:400}),sent:new Date(m.sent).toISOString()};
   });
-  const {rows}=await db.query(`INSERT INTO vg_supplier_threads(id,thread,sender,recipient,vendor,subject,sent,due)
-   SELECT id,thread,sender,recipient,vendor,subject,sent,(sent AT TIME ZONE 'Europe/Madrid')::date+7
-   FROM jsonb_to_recordset($1::jsonb) AS x(id text,thread text,sender text,recipient text,vendor text,subject text,sent timestamptz)
+  const {rows}=await db.query(`INSERT INTO vg_supplier_threads(id,thread,sender,recipient,vendor,subject,sent,notes,due)
+   SELECT id,thread,sender,recipient,vendor,subject,sent,notes,(sent AT TIME ZONE 'Europe/Madrid')::date+7
+   FROM jsonb_to_recordset($1::jsonb) AS x(id text,thread text,sender text,recipient text,vendor text,subject text,sent timestamptz,notes text)
    ON CONFLICT (id) DO NOTHING RETURNING id`,[JSON.stringify(records)]);
   return {added:rows.length};
  }
