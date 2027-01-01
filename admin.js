@@ -103,6 +103,25 @@ function render(){if(!data)return;document.querySelectorAll('[data-tab]').forEac
  if(tab==='funding'){const view=el('div',null,'funding-view');root.append(view);renderFunding(view);return;}
  if(tab==='project'){renderProject(root);return;}
  if(tab==='dropshipping'){
+  const box=panel('Nya kollektioner · offertuppföljning');
+  const input=el('input'), view=el('div');
+  input.type='file';input.accept='.json';input.setAttribute('aria-label','Privat leverantörsfil');
+  box.append(note('Läs in Villa-Gemina-Offerter.json lokalt. Filen skickas inte till servern. Öppna mejltråden för aktuella svar.'),input,view);
+  root.append(box);
+  input.onchange=async()=>{
+    view.replaceChildren();
+    try{
+      if(!input.files.length)return;
+      const data=JSON.parse(await input.files[0].text());
+      if(data.version!=='vg-collections-1'||!Array.isArray(data.orders))throw Error();
+      const list=data.orders.map(o=>{
+        if(!/^[a-f0-9]{12,24}$/.test(o.thread))throw Error();
+        const a=el('a','Öppna i Gmail ↗');a.href='https://mail.google.com/mail/u/0/#all/'+o.thread;a.target='_blank';a.rel='noopener noreferrer';
+        return [o.date,o.name,o.address,o.products,o.status,a]
+      });
+      view.append(table(['Datum','Leverantör','Kontakt','Förfrågan','Vid kontroll','Mejl'],list));
+    }catch{view.append(note('Kontrollera att du valt rätt JSON-fil.'))}
+  };
   const host=el('div',null,'drop-board');root.append(host);
   renderDrop(host,{api,data,el,button,panel,note,euro,metric,table,multiline,externalLink,go,editPurchase,stages,csv}).catch(e=>host.append(note(e.message)));
   return;
