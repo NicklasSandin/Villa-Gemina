@@ -413,8 +413,8 @@ export const review={
   },
   {
    "name": "Iberdelicatessen",
-   "contact": "+34 662 194 584 (kataloguppgift, ej verifierat) · Kontaktformulär",
-   "note": "Katalog uppger anonym leverans, spårning, produktfil och nationell leverans nästa dag. Katalogens e-postdomän bör inte användas utan verifiering. Kontrollera att företaget fortfarande är aktivt via telefon eller kontaktformuläret före offert.",
+   "contact": "+34 662 194 584 (kataloguppgift, ej verifierat)",
+   "note": "Katalog uppger anonym leverans, spårning, produktfil och nationell leverans nästa dag. Katalogens e-postdomän bör inte användas utan verifiering. Kontrollera att företaget fortfarande är aktivt via telefon eller branschkatalogens allmänna kontakt före offert.",
    "links": [
     "https://www.proveedores.com/proveedores/iberdelicatessen/"
    ],
