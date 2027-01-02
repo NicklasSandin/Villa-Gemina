@@ -11,13 +11,13 @@ export function marketing(root,{el,panel,button,table,csv,note,euro,orders}){
  };
  const channel=field('Kanal',['instagram','facebook','pinterest','youtube','tiktok','google','newsletter'].map(v=>[v,v]));
  const lang=field('Språk',['sv','en','es','de','nl'].map(v=>[v,v.toUpperCase()]));
- const page=field('Målsida',[['shop','Webbutik'],['index','Startsida'],['catalog','Produktguide'],['journal','Journal'],['journal-olive-oil','Prova olivolja'],['journal-figs','Ostbricka'],['journal-nora','Ñora'],['priego-oil','Priego'],['priego-picudo','Picudo'],['priego-hojiblanca','Hojiblanca'],['priego-fig-loaf','Fikonbröd'],['caravaca-thyme','Timjanhonung']]);
+ const page=field('Målsida',[['pan','Pan con tomate'],['shop','Webbutik'],['index','Startsida'],['catalog','Produktguide'],['journal','Journal'],['journal-olive-oil','Prova olivolja'],['journal-figs','Ostbricka'],['journal-nora','Ñora'],['priego-oil','Priego'],['priego-picudo','Picudo'],['priego-hojiblanca','Hojiblanca'],['priego-fig-loaf','Fikonbröd'],['caravaca-thyme','Timjanhonung']]);
  const code=field('Kampanjkod');code.type='text';code.required=true;code.pattern='[a-z0-9_]{1,36}';code.value='mesa_01';
  const visits=field('Besök'),sales=field('Betalda order'),cost=field('Annonskostnad EUR'),amount=field('Försäljning EUR exkl. moms');
  visits.step=sales.step='1';url.readOnly=true;url.rows=3;url.style.width='100%';url.setAttribute('aria-label','Kampanjlänk');
  function update(){
   const p=page.value,l=lang.value,c=channel.value;
-  const path=['shop','index'].includes(p)?p:p==='catalog'||p==='journal'?p+'-'+l:p.startsWith('journal-')?'journal-'+l+'-'+p.slice(8):'product-'+l+'-'+p;
+  const path=['pan','shop','index'].includes(p)?p:p==='catalog'||p==='journal'?p+'-'+l:p.startsWith('journal-')?'journal-'+l+'-'+p.slice(8):'product-'+l+'-'+p;
   const u=new URL('https://www.villagemina.store/'+path+'.html');
   u.searchParams.set('utm_source',c);u.searchParams.set('utm_medium',c==='newsletter'?'email':c==='google'?'cpc':'organic_social');u.searchParams.set('utm_campaign',code.value);
   url.value=u.href;

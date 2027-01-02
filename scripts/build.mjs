@@ -8,7 +8,7 @@ const output = resolve(root, 'public');
 // Only publish guest pages and the login/admin frontend. Source dossiers stay in Git.
 // Never publish the repository root, build scripts, Git metadata or environment files.
 const entries = [
-  'index.html','destinations.html',
+  'pan.html','index.html','destinations.html',
   'priego.html',
   'caravaca.html',
   'chooser.js',
