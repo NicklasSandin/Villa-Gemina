@@ -1,0 +1,24 @@
+import {HttpError} from './validation.js';
+const ready=new WeakMap();
+async function init(db){
+ if(!ready.has(db))ready.set(db,db.query(`CREATE TABLE IF NOT EXISTS vg_traffic_daily(
+ day date NOT NULL, channel text NOT NULL, campaign text NOT NULL, event text NOT NULL,
+ hits bigint NOT NULL DEFAULT 1, PRIMARY KEY(day,channel,campaign,event))`).catch(e=>{ready.delete(db);throw e}));
+ await ready.get(db);
+}
+export async function recordTraffic(db,input){
+ const {channel,campaign,event}=input||{};
+ if(!['facebook','instagram','pinterest','youtube','google','newsletter','direct','internal','other'].includes(channel)||
+ !['index','shop','catalog','journal','preview','product','other','cart','request'].includes(event)||
+ typeof campaign!=='string'||! /^(?:-|[a-z][a-z0-9_]{0,35})$/.test(campaign))throw new HttpError(400,'Invalid event');
+ await init(db);
+ await db.query(`INSERT INTO vg_traffic_daily(day,channel,campaign,event) VALUES ((now() at time zone 'UTC')::date,$1,$2,$3)
+ ON CONFLICT(day,channel,campaign,event) DO UPDATE SET hits=vg_traffic_daily.hits+1`,[channel,campaign,event]);
+ return {ok:true};
+}
+export async function trafficReport(db){
+ await init(db);
+ const {rows}=await db.query(`SELECT channel,campaign,event,sum(hits)::int AS hits FROM vg_traffic_daily
+ WHERE day >= (now() at time zone 'UTC')::date - 29 GROUP BY channel,campaign,event ORDER BY channel,campaign`);
+ return {rows};
+}

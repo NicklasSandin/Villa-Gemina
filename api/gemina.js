@@ -1,3 +1,4 @@
+import {recordTraffic,trafficReport} from '../server/traffic.js';
 import * as live from '../server/paypal-live.js';
 import {sandbox,sandboxStatus} from '../server/paypal.js';
 import {status as automation,events,setup,sendLink,wiseHook} from '../server/automation.js';
@@ -45,6 +46,12 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
    // Never fall back to local storage, fake save, or a default admin password.
    if(!configured())throw new HttpError(503,'Database setup is pending. No information has been saved.');
    const db=await getDb();
+   if(method==='POST'&&action==='traffic'){
+    const data=await body(req,512);
+    if(!cfg.configured)throw new HttpError(503,'Unavailable');
+    await rateLimit(db,req,cfg,'traffic',120,1);
+    return json(await recordTraffic(db,data));
+   }
    if(['booking','order'].includes(action)&&!cfg.configured)throw new HttpError(503,'Booking and order requests are not yet open. No information has been saved.');
    if(method==='POST'&&action==='booking'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);return json(await store.createBooking(db,data),201);}
    if(method==='POST'&&action==='order'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);
@@ -75,6 +82,7 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     return json(await (action==='paypal-start'?live.start:live.sync)(db,await body(req,1024),cfg,transport));
    }
    const current=await session(db,req,cfg);
+   if(method==='GET'&&action==='traffic')return json(await trafficReport(db));
    if(method==='POST'&&action==='paypal-live'){
     await rateLimit(db,req,cfg,'paypal-live',10);
     return json(await live.connect(db,await body(req,2048),cfg,transport));

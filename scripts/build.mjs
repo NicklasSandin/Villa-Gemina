@@ -73,7 +73,7 @@ for (const page of await readdir(output)) {
   const html = await readFile(file, 'utf8');
   const marker = /<footer\b/i.test(html) ? /<footer\b/i : /<\/body>/i;
   if (!marker.test(html)) throw new Error('Missing social link anchor in ' + page);
-  await writeFile(file, html.replace(marker, match => social + match));
+  await writeFile(file, html.replace('</head>','<script defer src="/assets/traffic.js"></script></head>').replace(marker, match => social + match));
 }
 console.log('PASS: static website exported to public/');
 

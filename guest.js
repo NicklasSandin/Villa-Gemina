@@ -144,6 +144,7 @@ function cartAdd(id,delta){
  const next=(cart.get(id)||0)+delta;
  if(delta>0&&(next>capacity(p)||countItems()>=100))return;
  if(next<=0)cart.delete(id);else cart.set(id,next);
+ if(delta>0)window.dispatchEvent(new Event('vg-cart'));
  key=crypto.randomUUID();done=false;setMessage('');saveBasket();renderBasket();
 }
 function renderShop(){
@@ -296,6 +297,7 @@ form.addEventListener('submit',async event=>{
    if(page==='shop')throw Error(tr(/postal code/i.test(msg)?'postalError':r.status===409||/available at this/.test(msg)?'outdated':r.status===400?'detailsError':'error'));
    throw Error(r.status===400?tr('invalid'):tr('error'));
   }
+  if(page==='shop')window.dispatchEvent(new Event('vg-request'));
   if(result.pay){
    done=true;cart.clear();saveBasket();location.assign('/pay.html#'+result.pay);return;
   }
