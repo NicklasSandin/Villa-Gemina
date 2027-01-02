@@ -20,5 +20,12 @@ export async function trafficReport(db){
  await init(db);
  const {rows}=await db.query(`SELECT channel,campaign,event,sum(hits)::int AS hits FROM vg_traffic_daily
  WHERE day >= (now() at time zone 'UTC')::date - 29 GROUP BY channel,campaign,event ORDER BY channel,campaign`);
- return {rows};
+ const sales=await db.query(`SELECT o.traffic_source AS channel,o.traffic_campaign AS campaign,
+ count(*)::int AS submitted, count(*) FILTER(WHERE p.state='paid')::int AS paid,
+ coalesce(sum(p.amount) FILTER(WHERE p.state='paid'),0)::bigint AS cents,
+ count(*) FILTER(WHERE p.state='refunded')::int AS refunded
+ FROM vg_orders o LEFT JOIN vg_payments p ON p.order_id=o.id
+ WHERE o.traffic_campaign IS NOT NULL AND o.created_at >= ((now() at time zone 'UTC')::date - 29) AT TIME ZONE 'UTC'
+ GROUP BY o.traffic_source,o.traffic_campaign`);
+ return {rows,sales:sales.rows};
 }

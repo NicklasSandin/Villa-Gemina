@@ -68,5 +68,42 @@
       "source": "/pan",
       "destination": "/pan.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/ceres",
+      "destination": "/shop.html?lang=es&destination=priego&product=priego-picudo&utm_campaign=vg7_ceres",
+      "permanent": false
+    },
+    {
+      "source": "/minerva",
+      "destination": "/shop.html?lang=es&destination=caravaca&product=caravaca-nora&utm_campaign=vg7_minerva",
+      "permanent": false
+    },
+    {
+      "source": "/vesta",
+      "destination": "/shop.html?lang=es&destination=priego&product=priego-turrolate&utm_campaign=vg7_vesta",
+      "permanent": false
+    },
+    {
+      "source": "/juno",
+      "destination": "/shop.html?lang=es&destination=priego&product=almonds&utm_campaign=vg7_juno",
+      "permanent": false
+    },
+    {
+      "source": "/venus",
+      "destination": "/shop.html?lang=es&destination=priego&product=priego-hojiblanca&utm_campaign=vg7_venus",
+      "permanent": false
+    },
+    {
+      "source": "/mercurio",
+      "destination": "/shop.html?lang=es&destination=priego&product=priego-fig-loaf&utm_campaign=vg7_mercurio",
+      "permanent": false
+    },
+    {
+      "source": "/diana",
+      "destination": "/shop.html?lang=es&destination=caravaca&product=caravaca-paprika&utm_campaign=vg7_diana",
+      "permanent": false
+    }
   ]
 }

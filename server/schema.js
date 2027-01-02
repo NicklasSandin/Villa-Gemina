@@ -140,3 +140,4 @@ schema.push(`ALTER TABLE vg_payments ADD COLUMN IF NOT EXISTS pp_order text,
 
 
 schema.push('ALTER TABLE vg_products ADD COLUMN IF NOT EXISTS instant jsonb');
+schema.push('ALTER TABLE vg_orders ADD COLUMN IF NOT EXISTS traffic_source text, ADD COLUMN IF NOT EXISTS traffic_campaign text');

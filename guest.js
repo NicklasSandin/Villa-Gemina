@@ -283,7 +283,7 @@ form.addEventListener('submit',async event=>{
  event.preventDefault();if(!form.reportValidity()||submit.disabled)return;const values=Object.fromEntries(new FormData(form));
  const data={destination,name:values.name,email:values.email,phone:values.phone||'',note:values.note||'',consent:values.consent==='on',language:lang,request_key:key};
  if(page==='booking')Object.assign(data,{service_id:values.service_id,start_date:values.start_date,guests:Number($('guests').value),nights:Number($('nights').value)});
- else Object.assign(data,{payment_choice:values.payment_choice,adult_confirmed:values.adult==='on',fulfillment_method:values.fulfillment_method,shipping_address:values.shipping_address,shipping_country:values.shipping_country,shipping_postcode:values.shipping_postcode,shipping_city:values.shipping_city,pickup_date:values.pickup_date||null,items:[...cart].map(([product_id,quantity])=>({product_id,quantity,price_cents:catalog.products.find(p=>p.id===product_id).price_cents}))});
+ else Object.assign(data,{attribution:window.vgAttribution,payment_choice:values.payment_choice,adult_confirmed:values.adult==='on',fulfillment_method:values.fulfillment_method,shipping_address:values.shipping_address,shipping_country:values.shipping_country,shipping_postcode:values.shipping_postcode,shipping_city:values.shipping_city,pickup_date:values.pickup_date||null,items:[...cart].map(([product_id,quantity])=>({product_id,quantity,price_cents:catalog.products.find(p=>p.id===product_id).price_cents}))});
  const offer=immediate();
  if(offer){
   data.instant=true;data.amount=offer.amount;

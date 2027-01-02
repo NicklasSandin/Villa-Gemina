@@ -51,12 +51,16 @@ export function marketing(root,{el,panel,button,table,csv,note,euro,orders}){
     const item=groups.get(key);item[event]=hits;
     if(!['cart','request'].includes(event))item.total+=hits;
    }
-   const headings=['Kanal','Kampanj','Sidvisningar','Start','Butik','Produkter','Varukorg +','Orderförfrågningar'];
-   const records=[...groups.values()].sort((a,b)=>b.total-a.total).map(x=>[x.channel,x.campaign,x.total,x.index||0,x.shop||0,x.product||0,x.cart||0,x.request||0]);
+   for(const order of data.sales||[]){
+    const key=order.channel+':'+order.campaign;
+    groups.set(key,{total:0,...groups.get(key),...order});
+   }
+   const headings=['Kanal','Kampanj','Sidvisningar','Start','Butik','Produkter','Varukorg +','Order','Betalda','Betalt inkl. frakt (€)','Återbetalda (antal)'];
+   const records=[...groups.values()].sort((a,b)=>b.total-a.total).map(x=>[x.channel,x.campaign,x.total,x.index||0,x.shop||0,x.product||0,x.cart||0,x.submitted||0,x.paid||0,(Number(x.cents||0)/100).toFixed(2),x.refunded||0]);
    results.replaceChildren(table(headings,records),button('Exportera trafik',()=>csv('villa-gemina-trafik',headings,records)));
   }catch{results.textContent='Kunde inte hämta trafik. Kontrollera inloggningen och försök igen.'}
  }
- auto.append(note('Från installationen. Sidvisningar räknar även omladdningar. Varukorg + räknar tillägg och orderförfrågningar räknar godkända formulär, inte betalningar. Källa från kampanjlänk eller hänvisande webbplats. Begränsad spårning och interna sidbyten kan ge bortfall.'),button('Uppdatera trafik',refresh),results);
+ auto.append(note('Från installationen. Sidvisningar räknar även omladdningar. Varukorg + räknar tillägg. Order räknas på orderdatum med kampanjkod vid beställning. Betalt avser betalningar med status paid, inklusive frakt och utan återbetalda order. Kampanjkoderna vg7_ hör till gudaveckan. Källa från kampanjlänk eller hänvisande webbplats. Begränsad spårning och interna sidbyten kan ge bortfall.'),button('Uppdatera trafik',refresh),results);
  const testLink=el('a','Testa mätningen med kampanjkod qa_pan');testLink.href='/pan?utm_source=facebook&utm_campaign=qa_pan&vgcheck=1';testLink.target='_blank';testLink.rel='noopener';auto.append(testLink);
  root.append(auto,box,shop);refresh();update();render();
 }

@@ -12,6 +12,7 @@
    (host===location.hostname?'internal':host?'other':'direct');
  const tag=params.get('utm_campaign')||(page==='pan'?'pan_01':'');
  const campaign=/^[a-z][a-z0-9_]{0,35}$/.test(tag)?tag:'-';
+ if(group==='shop'&&campaign!=='-')window.vgAttribution=Object.freeze({channel,campaign});
  function send(event){
   const check=params.get('vgcheck')==='1'&&campaign==='qa_pan';
   function show(message){

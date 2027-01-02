@@ -77,6 +77,11 @@ export async function createOrder(db,body,checkout){
    [id,key,ref('VG-O'),cus.id,person.name,person.email,person.phone,total,pickup,person.note,dest,delivery]);
   if(!added){const duplicate=await one(c,'SELECT ref,status,total_cents,contact_email,destination FROM vg_orders WHERE request_key=$1',[key]);if(!duplicate||duplicate.contact_email!==person.email||duplicate.destination!==dest)conflict('Request identifier already used.');return {ref:duplicate.ref,status:duplicate.status,total_cents:duplicate.total_cents};}
   for(const p of available)await c.query('INSERT INTO vg_order_items(order_id,product_id,product_name,quantity,price_cents) VALUES($1,$2,$3,$4,$5)',[id,p.id,p.name_en,desired.get(p.id),p.price_cents]);
+  const source=body.attribution?.channel, campaign=body.attribution?.campaign;
+  if(['facebook','instagram','youtube','pinterest','newsletter','google','direct','internal','other'].includes(source)
+     && typeof campaign==='string'&&/^[a-z][a-z0-9_]{0,35}$/.test(campaign)){
+   await c.query('UPDATE vg_orders SET traffic_source=$1, traffic_campaign=$2 WHERE id=$3',[source,campaign,id]);
+  }
   if(body.instant===true&&checkout)return checkout(c,{id,delivery,desired,added,total,available,requestedPrices});
   return added;
  });
