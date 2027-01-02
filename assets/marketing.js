@@ -38,11 +38,13 @@ export function marketing(root,{el,panel,button,table,csv,note,euro,orders}){
  const r=months[m]??=[0,0,0];r[0]++;if(o.status==='fulfilled'){r[1]++;r[2]+=Number(o.total_cents)}}
  shop.append(table(['Månad','Alla order','Expedierade','Expedierat varuvärde'],Object.keys(months).sort().reverse().map(m=>[m,months[m][0],months[m][1],euro(months[m][2])])));
  const auto=panel('Automatisk trafik · senaste 30 dagarna (UTC)');
- const results=el('div');
+ const results=el('div'),since=el('input'),fromLabel=el('label','Visa från datum (UTC, inom 30 dagar) ');
+ since.type='date';fromLabel.append(since);auto.append(fromLabel);
+ since.addEventListener('change',refresh);
  async function refresh(){
   results.textContent='Hämtar…';
   try{
-   const response=await fetch('/api/gemina?action=traffic',{cache:'no-store'});
+   const response=await fetch('/api/gemina?action=traffic&from='+encodeURIComponent(since.value),{cache:'no-store'});
    if(!response.ok)throw Error();
    const data=await response.json(),groups=new Map();
    for(const {channel,campaign,event,hits} of data.rows){

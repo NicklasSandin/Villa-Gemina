@@ -16,16 +16,18 @@ export async function recordTraffic(db,input){
  ON CONFLICT(day,channel,campaign,event) DO UPDATE SET hits=vg_traffic_daily.hits+1`,[channel,campaign,event]);
  return {ok:true};
 }
-export async function trafficReport(db){
+export async function trafficReport(db,from=null){
+ if(from&&(!/^\d{4}-\d\d-\d\d$/.test(from)||!Number.isFinite(Date.parse(from))||new Date(from).toISOString().slice(0,10)!==from||from<'2000-01-01'))throw new HttpError(400,'Invalid date');
+ const args=[from||null];
  await init(db);
  const {rows}=await db.query(`SELECT channel,campaign,event,sum(hits)::int AS hits FROM vg_traffic_daily
- WHERE day >= (now() at time zone 'UTC')::date - 29 GROUP BY channel,campaign,event ORDER BY channel,campaign`);
+ WHERE day >= greatest((now() at time zone 'UTC')::date - 29,$1::date) GROUP BY channel,campaign,event ORDER BY channel,campaign`,args);
  const sales=await db.query(`SELECT o.traffic_source AS channel,o.traffic_campaign AS campaign,
  count(*)::int AS submitted, count(*) FILTER(WHERE p.state='paid')::int AS paid,
  coalesce(sum(p.amount) FILTER(WHERE p.state='paid'),0)::bigint AS cents,
  count(*) FILTER(WHERE p.state='refunded')::int AS refunded
  FROM vg_orders o LEFT JOIN vg_payments p ON p.order_id=o.id
- WHERE o.traffic_campaign IS NOT NULL AND o.created_at >= ((now() at time zone 'UTC')::date - 29) AT TIME ZONE 'UTC'
- GROUP BY o.traffic_source,o.traffic_campaign`);
+ WHERE o.traffic_campaign IS NOT NULL AND o.created_at >= (greatest((now() at time zone 'UTC')::date - 29,$1::date)::timestamp AT TIME ZONE 'UTC')
+ GROUP BY o.traffic_source,o.traffic_campaign`,args);
  return {rows,sales:sales.rows};
 }

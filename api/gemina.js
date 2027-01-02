@@ -82,7 +82,7 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     return json(await (action==='paypal-start'?live.start:live.sync)(db,await body(req,1024),cfg,transport));
    }
    const current=await session(db,req,cfg);
-   if(method==='GET'&&action==='traffic')return json(await trafficReport(db));
+   if(method==='GET'&&action==='traffic')return json(await trafficReport(db,new URL(req.url).searchParams.get("from")));
    if(method==='POST'&&action==='paypal-live'){
     await rateLimit(db,req,cfg,'paypal-live',10);
     return json(await live.connect(db,await body(req,2048),cfg,transport));
