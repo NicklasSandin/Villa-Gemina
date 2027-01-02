@@ -155,36 +155,48 @@ function cartAdd(id,delta){
 const lifestyle=[
  ['coffee',4990,
   ['Villa Gemina coffee set','Juego de café Villa Gemina','Villa Gemina kaffepaket'],
-  ['A coffee pot and two enamel mugs for breakfast at camp.','Una cafetera y dos tazas esmaltadas para desayunar en el camping.','En kaffepanna och två emaljmuggar för frukost vid tältet.'],
-  'M34 30h35l6 48H27z M30 30h43L61 22H41z M49 22v-5h6v5 M32 42L15 32h-6l20 28 M72 38q30 0 3 30 M89 51h24v27H89z M113 57q16 6 0 13 M130 51h24v27h-24z M154 57q16 6 0 13 M89 57h24m17 0h24'],
+  ['A coffee pot and two enamel mugs for breakfast at camp.','Una cafetera y dos tazas esmaltadas para desayunar en el camping.','En kaffepanna och två emaljmuggar för frukost vid tältet.']],
  ['bota',5490,
   ['Bota de vino · Spanish wineskin','Bota de vino','Bota de vino · spansk vinlägel'],
-  ['A traditional Spanish wineskin to carry on a walk. Sold empty.','Bota tradicional española para llevar de excursión. Se vende vacía.','Traditionell spansk vinlägel för utflykten. Säljs tom.'],
-  'M106 22l12 6C96 45 124 86 78 85C40 82 52 48 72 43Q92 38 106 22Z M106 22l5-10 13 6-6 10 M106 28Q29 7 59 72 M67 72Q90 88 98 59'],
+  ['A traditional Spanish wineskin to carry on a walk. Sold empty.','Bota tradicional española para llevar de excursión. Se vende vacía.','Traditionell spansk vinlägel för utflykten. Säljs tom.']],
  ['porron',2490,
   ['Porrón · glass pitcher','Porrón de vidrio','Porrón · spansk glaskanna'],
-  ['A traditional Spanish glass pitcher with a long, narrow spout for pouring at the table.','Porrón tradicional de vidrio con un pitorro largo y fino para servir en la mesa.','Traditionell spansk glaskanna med lång, smal pip för servering vid bordet.'],
-  'M65 15h25v6h-3v20q8 7 13 8l36-26 4 3-26 39q8 17-11 17H56Q34 79 68 41V21h-3z M68 21h19 M55 62h52 M62 71h15'],
+  ['A traditional Spanish glass pitcher with a long, narrow spout for pouring at the table.','Porrón tradicional de vidrio con un pitorro largo y fino para servir en la mesa.','Traditionell spansk glaskanna med lång, smal pip för servering vid bordet.']],
  ['neck',2490,
   ['Villa Gemina motorcycle neck tube','Braga de cuello para moto Villa Gemina','Villa Gemina MC-tubhalsduk'],
-  ['A tubular neck warmer for motorcycle rides with a Roman-inspired Villa Gemina motif.','Braga de cuello para rutas en moto con un motivo de inspiración romana de Villa Gemina.','Tubhalsduk för MC-turer med Villa Geminas romerska motiv.'],
-  'M54 19Q90 7 126 19L122 78Q90 88 58 78Z M54 19Q90 30 126 19 M57 30Q90 39 123 30 M58 70Q90 80 122 70 M74 44l7 18 7-18 M96 44v18 M105 44v18']
+  ['A tubular neck warmer for motorcycle rides with a Roman-inspired Villa Gemina motif.','Braga de cuello para rutas en moto con un motivo de inspiración romana de Villa Gemina.','Tubhalsduk för MC-turer med Villa Geminas romerska motiv.']]
 ];
 function appendLifestyle(root,category,query,clean){
  if(category!=='all'&&category!=='lifestyle')return;
  const i=['en','es','sv'].indexOf(lang);
- for(const [id,cents,names,descriptions,path] of lifestyle){
+ for(const [id,cents,names,descriptions] of lifestyle){
   if(!clean(['Villa Gemina Lifestyle',...names,descriptions[i]].join(' ')).includes(query))continue;
   const card=el('article','product-card');
   card.id='preview-'+id;
-  const icon=el('img');
-  icon.alt='';
-  icon.style.cssText='width:100%;height:140px;background:#f3ead8;object-fit:contain';
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100"><path stroke="#823b28" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round" d="'+path+'"/></svg>';
-  icon.src='data:image/svg+xml,'+encodeURIComponent(svg);
+  const photo=el('img');
+  photo.src='assets/lifestyle/'+id+'.'+(id==='coffee'||id==='neck'?'webp':'jpg');
+  photo.loading='lazy';
+  photo.alt=names[i];
+  photo.style.cssText='width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#f8f5ef';
+  const source={
+   bota:['Ardo Beltz','Bota_de_vino.jpg','by-sa','3.0'],
+   porron:['Tamorlan','Porr%C3%B3nCristal08.jpg','by','3.0']
+  }[id];
+  const caption=el('small','fine');
+  caption.style.cssText='display:block;font-size:12px;line-height:1.4;margin:6px 0';
+  if(source){
+   const [author,file,license,version]=source;
+   const credit=el('a','',author),terms=el('a','','CC '+license.toUpperCase()+' '+version);
+   credit.href='https://commons.wikimedia.org/wiki/File:'+file;
+   terms.href='https://creativecommons.org/licenses/'+license+'/'+version+'/';
+   for(const a of [credit,terms])a.style.textDecoration='underline';
+   caption.append(['Example photo, resized','Foto de ejemplo a escala','Exempelfoto i mindre format'][i]+' · ',credit,' · ',terms);
+  }else{
+   caption.textContent=['AI design concept · Final product may vary','Diseño generado por IA · El producto final puede variar','AI-bild av designförslag · Slutprodukten kan skilja sig'][i];
+  }
   const price=['Indicative price','Precio orientativo','Preliminärt pris'][i];
   const status=['Preview · Unavailable to order','Avance · Aún no disponible','Förhandsvisning · Kan ännu inte beställas'][i];
-  card.append(icon,el('span','product-category','Villa Gemina Lifestyle'),el('h3','',names[i]),
+  card.append(photo,caption,el('span','product-category','Villa Gemina Lifestyle'),el('h3','',names[i]),
    el('p','product-description',descriptions[i]),el('p','product-price',price+' '+money(cents)),
    el('p','product-availability',status));
   root.append(card);
