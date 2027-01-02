@@ -57,5 +57,6 @@ export function marketing(root,{el,panel,button,table,csv,note,euro,orders}){
   }catch{results.textContent='Kunde inte hämta trafik. Kontrollera inloggningen och försök igen.'}
  }
  auto.append(note('Från installationen. Sidvisningar räknar även omladdningar. Varukorg + räknar tillägg och orderförfrågningar räknar godkända formulär, inte betalningar. Källa från kampanjlänk eller hänvisande webbplats. Begränsad spårning och interna sidbyten kan ge bortfall.'),button('Uppdatera trafik',refresh),results);
+ const testLink=el('a','Testa mätningen med kampanjkod qa_pan');testLink.href='/pan?utm_source=facebook&utm_campaign=qa_pan&vgcheck=1';testLink.target='_blank';testLink.rel='noopener';auto.append(testLink);
  root.append(auto,box,shop);refresh();update();render();
 }
