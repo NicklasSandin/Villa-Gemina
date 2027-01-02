@@ -130,3 +130,37 @@ export async function wiseHook(req,getDb,cfg,env,transport,publicKey=pub){
  });
  return ack;
 }
+
+export async function bookingMail(db,cfg,env,transport,ref,b){
+ try{
+  const {mail}=await settings(db,cfg,env);
+  if(!mail)throw Error();
+  const copy={
+   sv:['Vi har fått din bokningsförfrågan','Vi återkommer om tillgänglighet och pris. Bokningen är ännu inte bekräftad.','MC-tur'],
+   en:['We received your booking request','We will contact you about availability and price. Your booking is not yet confirmed.','Motorcycle tour'],
+   es:['Hemos recibido tu solicitud de reserva','Te contactaremos para confirmar disponibilidad y precio. Tu reserva aún no está confirmada.','Ruta en moto']
+  };
+  const t=Object.hasOwn(copy,b.language)?copy[b.language]:copy.en;
+  const place=b.destination==='caravaca'?'Caravaca de la Cruz':'Priego de Córdoba';
+  const details=label=>[ref,place,b.service==='motor-tour'?label:b.service,b.date,'× '+b.guests].join(' · ');
+  async function send(role,to,reply,title,body){
+   for(let i=0;i<2;i++){
+    try{
+     const r=await transport('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(6000),
+      headers:{Authorization:'Bearer '+mail.key,'Content-Type':'application/json','Idempotency-Key':'vg-booking-'+ref+'-'+role},
+      body:JSON.stringify({from:mail.from,to:[to],reply_to:reply,subject:'Villa Gemina · '+title+' · '+ref,text:body})});
+     if(r.ok&&(await r.json()).id)return true;
+     if(r.status<500&&r.status!==429)break;
+    }catch{}
+    if(!i)await new Promise(resolve=>setTimeout(resolve,1100));
+   }
+   console.error('Booking email not accepted',ref,role);
+   return false;
+  }
+  const [guest]=await Promise.all([
+   send('guest',b.email,cfg.email,t[0],t[0]+'\n\n'+details(t[2])+'\n\n'+t[1]+'\nVilla Gemina'),
+   send('admin',env.BOOKING_NOTIFY_TO||cfg.email,b.email,'Ny bokningsförfrågan',details('MC-tur')+'\n'+b.email+'\nSe detaljer i adminportalen.')
+  ]);
+  return guest;
+ }catch{console.error('Booking mail unavailable',ref);return false}
+}

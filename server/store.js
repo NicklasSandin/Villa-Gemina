@@ -39,7 +39,7 @@ export async function createBooking(db,body){
   const result=await one(c,`INSERT INTO vg_bookings(id,request_key,ref,customer_id,service_id,resource,contact_name,contact_email,contact_phone,start_date,end_date,guests,units,price_cents,total_cents,note,destination)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT(request_key) DO NOTHING RETURNING ref,status,total_cents`,
     [newId(),key,ref('VG-B'),customerRow.id,service.id,resource,person.name,person.email,person.phone,quote.from,quote.end,quote.guests,quote.units,service.price_cents,quote.total,person.note,dest]);
-  if(result)return result;
+  if(result)return {...result,notification:{email:person.email,language:body.language,date:quote.from,guests:quote.guests,service:service.id,destination:dest}};
   const duplicate=await one(c,'SELECT ref,status,total_cents,contact_email,destination FROM vg_bookings WHERE request_key=$1',[key]);
   if(!duplicate||duplicate.contact_email!==person.email||duplicate.destination!==dest)conflict('Request identifier already used.');
   return {ref:duplicate.ref,status:duplicate.status,total_cents:duplicate.total_cents};

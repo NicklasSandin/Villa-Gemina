@@ -78,6 +78,10 @@ const addDays=(day,n)=>{const date=new Date(day+'T00:00:00Z');date.setUTCDate(da
 const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!=null)n.textContent=value;return n;};
 const form=$('guest-form'),submit=form.querySelector('[type=submit]'),message=$('form-message');
 const requestedLanguage=new URL(location.href).searchParams.get('lang');
+if(requestedLanguage==='auto'){
+ const browser=(navigator.language||'en').toLowerCase().split('-')[0];
+ lang=['sv','es'].includes(browser)?browser:'en';
+}
 if(['en','es','sv'].includes(requestedLanguage))lang=requestedLanguage;
 let catalog={ready:false,services:[],products:[]},loaded=false,submitting=false,key=crypto.randomUUID(),cart=new Map(),done=false;
 const basketKey='vg-basket-v1';
@@ -302,6 +306,11 @@ form.addEventListener('submit',async event=>{
    done=true;cart.clear();saveBasket();location.assign('/pay.html#'+result.pay);return;
   }
   done=true;setMessage(tr('pending')+' '+result.ref+' · '+tr(page==='shop'?'total':'finalTotal')+' '+(page==='booking'&&data.service_id==='motor-tour'&&result.total_cents===0?tr('priceRequest'):money(result.total_cents)),'success');
+  if(result.emailAccepted===false)message.append(' '+({
+   sv:'Vi kunde inte bekräfta mejlutskicket. Spara referensnumret. Din förfrågan är registrerad.',
+   en:'Email sending could not be verified. Keep the reference number. Your request is saved.',
+   es:'No se pudo verificar el envío del correo. Guarda la referencia. Tu solicitud está registrada.'
+  })[lang]);
   form.reset();if(page==='shop'){cart.clear();saveBasket();countries();renderShop();}else updateQuote();message.scrollIntoView({block:'nearest'});
  }catch(e){setMessage(e instanceof TypeError||e instanceof SyntaxError?tr('error'):e.message,'error');}finally{form.inert=false;submitting=false;$('destination-select').disabled=false;updateButton();}
 });

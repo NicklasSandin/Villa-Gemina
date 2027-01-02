@@ -1,7 +1,7 @@
 import {recordTraffic,trafficReport} from '../server/traffic.js';
 import * as live from '../server/paypal-live.js';
 import {sandbox,sandboxStatus} from '../server/paypal.js';
-import {status as automation,events,setup,sendLink,wiseHook} from '../server/automation.js';
+import {bookingMail,status as automation,events,setup,sendLink,wiseHook} from '../server/automation.js';
 import {payments,instruction,token} from '../server/payments.js';
 import {fundingPlans,importFunding} from '../server/funding.js';
 import {supplierMail,dropBoard,saveDrop,dashboard,dispatch,answer,closeRequest} from '../server/rfq.js';
@@ -53,7 +53,11 @@ export function makeHandler({getDb=database,configured=hasDatabase,env=process.e
     return json(await recordTraffic(db,data));
    }
    if(['booking','order'].includes(action)&&!cfg.configured)throw new HttpError(503,'Booking and order requests are not yet open. No information has been saved.');
-   if(method==='POST'&&action==='booking'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);return json(await store.createBooking(db,data),201);}
+   if(method==='POST'&&action==='booking'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);
+    const {notification,...booking}=await store.createBooking(db,data);
+    if(notification)booking.emailAccepted=await bookingMail(db,cfg,env,transport,booking.ref,notification);
+    return json(booking,201);
+   }
    if(method==='POST'&&action==='order'){const data=await body(req);await rateLimit(db,req,cfg,'request',12);
     const result=await store.createOrder(db,data,async(c,order)=>{
      const a=await automation(c,cfg,env);
