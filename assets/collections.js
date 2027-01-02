@@ -36,7 +36,7 @@ function render(){
  };
  nav.append(lifestyle);
  if(current>=0){
-   const notice=make('p',['Ideas under review. AI illustrations show possible designs. These items cannot be ordered yet.','Propuestas en estudio. Las ilustraciones generadas por IA muestran diseños orientativos. Estos artículos aún no se pueden pedir.','Vi undersöker sortimentet. AI-bilderna visar möjliga utföranden. Produkterna går ännu inte att beställa.'][lang]);
+   const notice=make('p',['Ideas under review. AI illustrations show possible designs.','Propuestas en estudio. Las ilustraciones generadas por IA muestran diseños orientativos.','Vi undersöker sortimentet. AI-bilderna visar möjliga utföranden.'][lang]);
    const back=make('a',['Shop available products ↓','Ver productos disponibles ↓','Se butikens produkter ↓'][lang]);back.href='#products';back.style.textDecoration='underline';notice.append(' ',back);root.append(notice);
    for(let i=starts[current];i<starts[current+1];i++){
      const card=make('article'),pic=make('div',null,'vg-picture'),name=selection[i][lang+1];

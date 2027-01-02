@@ -195,10 +195,8 @@ function appendLifestyle(root,category,query,clean){
    caption.textContent=['AI design concept · Final product may vary','Diseño generado por IA · El producto final puede variar','AI-bild av designförslag · Slutprodukten kan skilja sig'][i];
   }
   const price=['Indicative price','Precio orientativo','Preliminärt pris'][i];
-  const status=['Preview · Unavailable to order','Avance · Aún no disponible','Förhandsvisning · Kan ännu inte beställas'][i];
   card.append(photo,caption,el('span','product-category','Villa Gemina Lifestyle'),el('h3','',names[i]),
-   el('p','product-description',descriptions[i]),el('p','product-price',price+' '+money(cents)),
-   el('p','product-availability',status));
+   el('p','product-description',descriptions[i]),el('p','product-price',price+' '+money(cents)));
   root.append(card);
  }
 }
