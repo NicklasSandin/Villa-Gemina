@@ -151,12 +151,51 @@ function cartAdd(id,delta){
  if(delta>0)window.dispatchEvent(new Event('vg-cart'));
  key=crypto.randomUUID();done=false;setMessage('');saveBasket();renderBasket();
 }
+// Preview only. Keep these out of catalog.products and the basket until costs are verified.
+const lifestyle=[
+ ['coffee',4990,
+  ['Villa Gemina coffee set','Juego de café Villa Gemina','Villa Gemina kaffepaket'],
+  ['A coffee pot and two enamel mugs for breakfast at camp.','Una cafetera y dos tazas esmaltadas para desayunar en el camping.','En kaffepanna och två emaljmuggar för frukost vid tältet.'],
+  'M34 30h35l6 48H27z M30 30h43L61 22H41z M49 22v-5h6v5 M32 42L15 32h-6l20 28 M72 38q30 0 3 30 M89 51h24v27H89z M113 57q16 6 0 13 M130 51h24v27h-24z M154 57q16 6 0 13 M89 57h24m17 0h24'],
+ ['bota',5490,
+  ['Bota de vino · Spanish wineskin','Bota de vino','Bota de vino · spansk vinlägel'],
+  ['A traditional Spanish wineskin to carry on a walk. Sold empty.','Bota tradicional española para llevar de excursión. Se vende vacía.','Traditionell spansk vinlägel för utflykten. Säljs tom.'],
+  'M106 22l12 6C96 45 124 86 78 85C40 82 52 48 72 43Q92 38 106 22Z M106 22l5-10 13 6-6 10 M106 28Q29 7 59 72 M67 72Q90 88 98 59'],
+ ['porron',2490,
+  ['Porrón · glass pitcher','Porrón de vidrio','Porrón · spansk glaskanna'],
+  ['A traditional Spanish glass pitcher with a long, narrow spout for pouring at the table.','Porrón tradicional de vidrio con un pitorro largo y fino para servir en la mesa.','Traditionell spansk glaskanna med lång, smal pip för servering vid bordet.'],
+  'M65 15h25v6h-3v20q8 7 13 8l36-26 4 3-26 39q8 17-11 17H56Q34 79 68 41V21h-3z M68 21h19 M55 62h52 M62 71h15'],
+ ['neck',2490,
+  ['Villa Gemina motorcycle neck tube','Braga de cuello para moto Villa Gemina','Villa Gemina MC-tubhalsduk'],
+  ['A tubular neck warmer for motorcycle rides with a Roman-inspired Villa Gemina motif.','Braga de cuello para rutas en moto con un motivo de inspiración romana de Villa Gemina.','Tubhalsduk för MC-turer med Villa Geminas romerska motiv.'],
+  'M54 19Q90 7 126 19L122 78Q90 88 58 78Z M54 19Q90 30 126 19 M57 30Q90 39 123 30 M58 70Q90 80 122 70 M74 44l7 18 7-18 M96 44v18 M105 44v18']
+];
+function appendLifestyle(root,category,query,clean){
+ if(category!=='all'&&category!=='lifestyle')return;
+ const i=['en','es','sv'].indexOf(lang);
+ for(const [id,cents,names,descriptions,path] of lifestyle){
+  if(!clean(['Villa Gemina Lifestyle',...names,descriptions[i]].join(' ')).includes(query))continue;
+  const card=el('article','product-card');
+  card.id='preview-'+id;
+  const icon=el('img');
+  icon.alt='';
+  icon.style.cssText='width:100%;height:140px;background:#f3ead8;object-fit:contain';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100"><path stroke="#823b28" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round" d="'+path+'"/></svg>';
+  icon.src='data:image/svg+xml,'+encodeURIComponent(svg);
+  const price=['Indicative price','Precio orientativo','Preliminärt pris'][i];
+  const status=['Preview · Unavailable to order','Avance · Aún no disponible','Förhandsvisning · Kan ännu inte beställas'][i];
+  card.append(icon,el('span','product-category','Villa Gemina Lifestyle'),el('h3','',names[i]),
+   el('p','product-description',descriptions[i]),el('p','product-price',price+' '+money(cents)),
+   el('p','product-availability',status));
+  root.append(card);
+ }
+}
 function renderShop(){
  const root=$('product-grid');root.replaceChildren();const category=$('filter').value;
- const label=id=>sections[id]?.[['en','es','sv'].indexOf(lang)]||id;
+ const label=id=>id==='lifestyle'?'Villa Gemina Lifestyle':sections[id]?.[['en','es','sv'].indexOf(lang)]||id;
  const filter=$('filter');
  const custom=[...new Set(catalog.products.filter(p=>!retailById[p.id]).map(p=>p.category))];
- filter.replaceChildren(new Option(tr('all'),'all'),...Object.keys(sections).map(k=>new Option(label(k),k)),new Option(tr('bakery'),'Pistrinum'),new Option(tr('deli'),'Mercatus'),...custom.filter(x=>!['Mercatus','Pistrinum'].includes(x)).map(x=>new Option(x,'custom:'+x)));
+ filter.replaceChildren(new Option(tr('all'),'all'),new Option(label('lifestyle'),'lifestyle'),...Object.keys(sections).map(k=>new Option(label(k),k)),new Option(tr('bakery'),'Pistrinum'),new Option(tr('deli'),'Mercatus'),...custom.filter(x=>!['Mercatus','Pistrinum'].includes(x)).map(x=>new Option(x,'custom:'+x)));
  filter.value=category||'all';
  const matches=p=>category==='all'||(category==='wine'?retailById[p.id]?.wine:retailById[p.id]?.section===category||p.category===category||'custom:'+p.category===category);
  const clean=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -190,7 +229,8 @@ function renderShop(){
  const add=el('button','btn dark');
  add.type='button';add.dataset.sku=p.id;
  add.addEventListener('click',()=>cartAdd(p.id,1));card.append(add);root.append(card);}
- $('matches').textContent=root.children.length+' / '+catalog.products.length;
+ if(range==='all')appendLifestyle(root,category,query,clean);
+ $('matches').textContent=root.children.length+' / '+(catalog.products.length+lifestyle.length);
 
  document.querySelectorAll('[data-group]').forEach(b=>{b.textContent=label(b.dataset.group);b.setAttribute('aria-pressed',String(category===b.dataset.group))});
  if(loaded&&!root.children.length)root.append(el('p','fine',tr('none')));
@@ -281,7 +321,7 @@ if(page==='booking'){
  }
  $('clear').onclick=()=>{$('filter').value='all';$('search').value='';$('range').value='all';renderShop()};
  $('search').oninput=renderShop;$('range').onchange=renderShop;
- if(['Pistrinum','Mercatus',...Object.keys(sections)].includes(preferredCategory)){$('filter').add(new Option(preferredCategory,preferredCategory));$('filter').value=preferredCategory;}$('pickup-date').min=today();$('pickup-date').max=addDays(today(),730);$('filter').addEventListener('change',renderShop);}
+ if(['Pistrinum','Mercatus','lifestyle',...Object.keys(sections)].includes(preferredCategory)){$('filter').add(new Option(preferredCategory,preferredCategory));$('filter').value=preferredCategory;}$('pickup-date').min=today();$('pickup-date').max=addDays(today(),730);$('filter').addEventListener('change',renderShop);}
 form.addEventListener('input',()=>{if(!submitting){key=crypto.randomUUID();done=false;setMessage('');updateButton();}});
 form.addEventListener('submit',async event=>{
  event.preventDefault();if(!form.reportValidity()||submit.disabled)return;const values=Object.fromEntries(new FormData(form));

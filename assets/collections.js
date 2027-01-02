@@ -21,6 +21,20 @@ function render(){
    b.onclick=()=>{current=current===i?-1:i;render();root.querySelectorAll('button')[i].focus({preventScroll:true})};
    nav.append(b);
  });
+ const lifestyle=make('button','Villa Gemina Lifestyle');
+ lifestyle.type='button';
+ lifestyle.setAttribute('aria-controls','product-grid');
+ lifestyle.onclick=()=>{
+   current=-1;
+   render();
+   const filter=document.getElementById('filter');
+   document.getElementById('search').value='';
+   filter.value='lifestyle';
+   filter.dispatchEvent(new Event('change'));
+   filter.focus({preventScroll:true});
+   document.getElementById('products').scrollIntoView();
+ };
+ nav.append(lifestyle);
  if(current>=0){
    const notice=make('p',['Ideas under review. AI illustrations show possible designs. These items cannot be ordered yet.','Propuestas en estudio. Las ilustraciones generadas por IA muestran diseños orientativos. Estos artículos aún no se pueden pedir.','Vi undersöker sortimentet. AI-bilderna visar möjliga utföranden. Produkterna går ännu inte att beställa.'][lang]);
    const back=make('a',['Shop available products ↓','Ver productos disponibles ↓','Se butikens produkter ↓'][lang]);back.href='#products';back.style.textDecoration='underline';notice.append(' ',back);root.append(notice);
