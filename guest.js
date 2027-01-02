@@ -182,21 +182,20 @@ function appendLifestyle(root,category,query,clean){
    bota:['Ardo Beltz','Bota_de_vino.jpg','by-sa','3.0'],
    porron:['Tamorlan','Porr%C3%B3nCristal08.jpg','by','3.0']
   }[id];
-  const caption=el('small','fine');
-  caption.style.cssText='display:block;font-size:12px;line-height:1.4;margin:6px 0';
+  card.append(photo);
   if(source){
+   const caption=el('small','fine');
+   caption.style.cssText='display:block;font-size:12px;line-height:1.4;margin:6px 0';
    const [author,file,license,version]=source;
    const credit=el('a','',author),terms=el('a','','CC '+license.toUpperCase()+' '+version);
    credit.href='https://commons.wikimedia.org/wiki/File:'+file;
    terms.href='https://creativecommons.org/licenses/'+license+'/'+version+'/';
    for(const a of [credit,terms])a.style.textDecoration='underline';
    caption.append(['Example photo, resized','Foto de ejemplo a escala','Exempelfoto i mindre format'][i]+' · ',credit,' · ',terms);
-  }else{
-   caption.textContent=['AI design concept · Final product may vary','Diseño generado por IA · El producto final puede variar','AI-bild av designförslag · Slutprodukten kan skilja sig'][i];
+   card.append(caption);
   }
-  const price=['Indicative price','Precio orientativo','Preliminärt pris'][i];
-  card.append(photo,caption,el('span','product-category','Villa Gemina Lifestyle'),el('h3','',names[i]),
-   el('p','product-description',descriptions[i]),el('p','product-price',price+' '+money(cents)));
+  card.append(el('span','product-category','Villa Gemina Lifestyle'),el('h3','',names[i]),
+   el('p','product-description',descriptions[i]),el('p','product-price',money(cents)));
   root.append(card);
  }
 }
